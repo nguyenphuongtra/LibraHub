@@ -30,7 +30,7 @@ namespace LibraryManagementSystem_BE.Models
         public Guid RoleId { get; set; } 
 
         [Required]
-        [MaxLength(20)]
+        [MaxLength(30)]
         public string UserCode { get; set; } = string.Empty;
 
         [Required]
@@ -48,7 +48,7 @@ namespace LibraryManagementSystem_BE.Models
         [MaxLength(100)]
         public string FullName { get; set; } = string.Empty;
 
-        [MaxLength(15)]
+        [MaxLength(20)]
         public string? PhoneNumber { get; set; }
 
         public DateOnly? DateOfBirth { get; set; } 
