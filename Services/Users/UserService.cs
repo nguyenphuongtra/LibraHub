@@ -30,21 +30,17 @@ namespace LibraryManagementSystem_BE.Services
             if (string.IsNullOrWhiteSpace(dto.Email))
                 throw new ArgumentException("Email is required.");
 
-            var email = NormalizeEmail(dto.Email);
-
             if (string.IsNullOrWhiteSpace(dto.Password) || dto.Password.Length < 8)
                 throw new ArgumentException("Password must be at least 8 characters.");
 
             if (dto.Password != dto.ConfirmPassword)
                 throw new ArgumentException("Passwords do not match.");
 
-            var existingUser = await _userRepository.GetByEmailAsync(email);
+            var existingUser = await _userRepository.GetByEmailAsync(dto.Email.Trim());
             if (existingUser != null)
                 throw new InvalidOperationException("Email already exists.");
 
             var memberRole = await _userRepository.GetRoleByNameAsync("Member");
-            if (memberRole == null)
-                throw new InvalidOperationException("The default Member role does not exist in the database.");
 
             CreatePasswordHash(dto.Password, out byte[] hash, out byte[] salt);
 
@@ -52,9 +48,8 @@ namespace LibraryManagementSystem_BE.Services
             {
                 Id = Guid.NewGuid(),
                 RoleId = memberRole.Id,
-                Role = memberRole,
                 UserCode = GenerateUserCode(),
-                Email = email,
+                Email = dto.Email.Trim(),
                 PasswordHash = hash,
                 PasswordSalt = salt,
                 FullName = dto.FullName.Trim(),
@@ -74,7 +69,7 @@ namespace LibraryManagementSystem_BE.Services
 
         public async Task<UserResponseDto> LoginAsync(UserLoginDto dto)
         {
-            var user = await _userRepository.GetByEmailAsync(NormalizeEmail(dto.Email));
+            var user = await _userRepository.GetByEmailAsync(dto.Email.Trim());
             if (user == null)
                 throw new KeyNotFoundException("User not found.");
 
@@ -93,12 +88,11 @@ namespace LibraryManagementSystem_BE.Services
             if (user == null)
                 throw new KeyNotFoundException("User not found.");
 
-            var email = NormalizeEmail(dto.Email);
-            var emailExists = await _userRepository.GetByEmailAsync(email);
+            var emailExists = await _userRepository.GetByEmailAsync(dto.Email.Trim());
             if (emailExists != null && emailExists.Id != id)
                 throw new InvalidOperationException("Email already exists.");
 
-            user.Email = email;
+            user.Email = dto.Email.Trim();
             user.FullName = dto.FullName.Trim();
             user.PhoneNumber = dto.PhoneNumber;
             user.DateOfBirth = dto.DateOfBirth;
@@ -162,12 +156,7 @@ namespace LibraryManagementSystem_BE.Services
 
         private static string GenerateUserCode()
         {
-            return $"USR-{DateTime.UtcNow:yyyyMMddHHmmss}-{Random.Shared.Next(1000, 9999)}";
-        }
-
-        private static string NormalizeEmail(string email)
-        {
-            return email.Trim().ToLowerInvariant();
+            return $"USR-{Random.Shared.Next(100000, 999999)}";
         }
 
         private static UserResponseDto MapToResponseDto(User user)
