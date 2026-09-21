@@ -52,3 +52,9 @@ Thumbs.db
 GeneratedFiles/
 *.g.cs
 *.AssemblyInfo.cs
+
+# EF Migrations (do not commit per team guidelines)
+[Mm]igrations/
+
+# Local configuration overrides
+appsettings.local.json

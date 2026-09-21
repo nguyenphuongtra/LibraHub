@@ -12,10 +12,15 @@ namespace LibraryManagementSystem_BE.Data
 
         public DbSet<User> Users => Set<User>();
         public DbSet<Role> Roles => Set<Role>();
+        public DbSet<Author> Authors => Set<Author>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<Author>()
+                .ToTable("authors")
+                .HasIndex(a => a.Name);
 
             modelBuilder.Entity<User>()
                 .HasOne(u => u.Role)
