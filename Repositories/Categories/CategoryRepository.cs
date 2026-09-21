@@ -16,7 +16,8 @@ namespace LibraryManagementSystem_BE.Repositories
         public async Task<IEnumerable<Category>> GetAllAsync()
         {
             return await _context.Categories
-                .AsNoTracking()
+                .Include(c => c.Parent)
+                .Where(c => c.DeletedAt == null)
                 .OrderBy(c => c.Name)
                 .ToListAsync();
         }
@@ -24,13 +25,20 @@ namespace LibraryManagementSystem_BE.Repositories
         public async Task<Category?> GetByIdAsync(Guid id)
         {
             return await _context.Categories
-                .FirstOrDefaultAsync(c => c.Id == id);
+                .Include(c => c.Parent)
+                .FirstOrDefaultAsync(c => c.Id == id && c.DeletedAt == null);
         }
 
         public async Task<Category?> GetByNameAsync(string name)
         {
             return await _context.Categories
                 .FirstOrDefaultAsync(c => c.Name == name);
+        }
+
+        public async Task<bool> HasChildrenAsync(Guid id)
+        {
+            return await _context.Categories
+                .AnyAsync(c => c.ParentId == id && c.DeletedAt == null);
         }
 
         public async Task AddAsync(Category category)
@@ -41,11 +49,6 @@ namespace LibraryManagementSystem_BE.Repositories
         public async Task UpdateAsync(Category category)
         {
             _context.Categories.Update(category);
-        }
-
-        public async Task DeleteAsync(Category category)
-        {
-            _context.Categories.Remove(category);
         }
 
         public async Task SaveChangesAsync()

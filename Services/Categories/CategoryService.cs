@@ -16,7 +16,7 @@ namespace LibraryManagementSystem_BE.Services
         public async Task<IEnumerable<CategoryResponseDto>> GetAllAsync()
         {
             var categories = await _categoryRepository.GetAllAsync();
-            return categories.Select(MapToResponseDto);
+            return categories.Select(c => MapToResponseDto(c));
         }
 
         public async Task<CategoryResponseDto?> GetByIdAsync(Guid id)
@@ -34,18 +34,26 @@ namespace LibraryManagementSystem_BE.Services
             if (existing != null)
                 throw new InvalidOperationException("Category name already exists.");
 
+            Category? parent = null;
+            if (dto.ParentId.HasValue)
+            {
+                parent = await _categoryRepository.GetByIdAsync(dto.ParentId.Value);
+                if (parent == null)
+                    throw new ArgumentException("Parent category not found.");
+            }
+
             var category = new Category
             {
                 Id = Guid.NewGuid(),
                 Name = dto.Name.Trim(),
-                Description = dto.Description?.Trim(),
-                CreatedAt = DateTime.UtcNow
+                ParentId = parent?.Id,
+                Description = dto.Description?.Trim()
             };
 
             await _categoryRepository.AddAsync(category);
             await _categoryRepository.SaveChangesAsync();
 
-            return MapToResponseDto(category);
+            return MapToResponseDto(category, parent);
         }
 
         public async Task<CategoryResponseDto> UpdateAsync(Guid id, CategoryUpdateDto dto)
@@ -61,14 +69,25 @@ namespace LibraryManagementSystem_BE.Services
             if (existing != null && existing.Id != id)
                 throw new InvalidOperationException("Category name already exists.");
 
+            Category? parent = null;
+            if (dto.ParentId.HasValue)
+            {
+                if (dto.ParentId.Value == id)
+                    throw new ArgumentException("A category cannot be its own parent.");
+
+                parent = await _categoryRepository.GetByIdAsync(dto.ParentId.Value);
+                if (parent == null)
+                    throw new ArgumentException("Parent category not found.");
+            }
+
             category.Name = dto.Name.Trim();
+            category.ParentId = parent?.Id;
             category.Description = dto.Description?.Trim();
-            category.UpdatedAt = DateTime.UtcNow;
 
             await _categoryRepository.UpdateAsync(category);
             await _categoryRepository.SaveChangesAsync();
 
-            return MapToResponseDto(category);
+            return MapToResponseDto(category, parent);
         }
 
         public async Task DeleteAsync(Guid id)
@@ -77,19 +96,29 @@ namespace LibraryManagementSystem_BE.Services
             if (category == null)
                 throw new KeyNotFoundException("Category not found.");
 
-            await _categoryRepository.DeleteAsync(category);
+            // Quy tắc CAT-01: không xóa thể loại đang có thể loại con
+            var hasChildren = await _categoryRepository.HasChildrenAsync(id);
+            if (hasChildren)
+                throw new InvalidOperationException("Cannot delete a category that has sub-categories.");
+
+            // TODO: khi module Books được code, kiểm tra thêm "không xóa thể loại đang có sách"
+            // (theo tiêu chí nghiệm thu CAT-01: xóa thể loại đang có sách phải trả 409)
+
+            // Xóa mềm theo BR-17, không xóa cứng khỏi CSDL
+            category.DeletedAt = DateTime.UtcNow;
+            await _categoryRepository.UpdateAsync(category);
             await _categoryRepository.SaveChangesAsync();
         }
 
-        private static CategoryResponseDto MapToResponseDto(Category category)
+        private static CategoryResponseDto MapToResponseDto(Category category, Category? parent = null)
         {
             return new CategoryResponseDto
             {
                 Id = category.Id,
                 Name = category.Name,
-                Description = category.Description,
-                CreatedAt = category.CreatedAt,
-                UpdatedAt = category.UpdatedAt
+                ParentId = category.ParentId,
+                ParentName = (parent ?? category.Parent)?.Name,
+                Description = category.Description
             };
         }
     }

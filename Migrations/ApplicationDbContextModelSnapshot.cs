@@ -28,7 +28,7 @@ namespace LibraryManagementSystem_BE.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<DateTime>("CreatedAt")
+                    b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Description")
@@ -40,13 +40,15 @@ namespace LibraryManagementSystem_BE.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("datetime2");
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
                     b.HasIndex("Name")
                         .IsUnique();
+
+                    b.HasIndex("ParentId");
 
                     b.ToTable("Categories");
                 });
@@ -147,6 +149,16 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.Category", b =>
+                {
+                    b.HasOne("LibraryManagementSystem_BE.Models.Category", "Parent")
+                        .WithMany("Children")
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Parent");
+                });
+
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.User", b =>
                 {
                     b.HasOne("LibraryManagementSystem_BE.Models.Role", "Role")
@@ -156,6 +168,11 @@ namespace LibraryManagementSystem_BE.Migrations
                         .IsRequired();
 
                     b.Navigation("Role");
+                });
+
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.Category", b =>
+                {
+                    b.Navigation("Children");
                 });
 
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.Role", b =>
