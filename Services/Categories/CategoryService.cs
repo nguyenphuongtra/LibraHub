@@ -96,15 +96,11 @@ namespace LibraryManagementSystem_BE.Services
             if (category == null)
                 throw new KeyNotFoundException("Category not found.");
 
-            // Quy tắc CAT-01: không xóa thể loại đang có thể loại con
+        
             var hasChildren = await _categoryRepository.HasChildrenAsync(id);
             if (hasChildren)
                 throw new InvalidOperationException("Cannot delete a category that has sub-categories.");
-
-            // TODO: khi module Books được code, kiểm tra thêm "không xóa thể loại đang có sách"
-            // (theo tiêu chí nghiệm thu CAT-01: xóa thể loại đang có sách phải trả 409)
-
-            // Xóa mềm theo BR-17, không xóa cứng khỏi CSDL
+        
             category.DeletedAt = DateTime.UtcNow;
             await _categoryRepository.UpdateAsync(category);
             await _categoryRepository.SaveChangesAsync();
