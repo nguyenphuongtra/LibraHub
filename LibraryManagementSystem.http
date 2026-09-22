@@ -1,53 +1,6 @@
 @LibraryManagementSystem_BE_HostAddress = http://localhost:5193
 
-### 1. Lấy danh sách tất cả tác giả
-GET {{LibraryManagementSystem_BE_HostAddress}}/api/authors
+GET {{LibraryManagementSystem_BE_HostAddress}}/weatherforecast/
 Accept: application/json
 
 ###
-
-### 2. Tìm kiếm tác giả theo từ khóa
-GET {{LibraryManagementSystem_BE_HostAddress}}/api/authors?keyword=Nguyễn
-Accept: application/json
-
-###
-
-### 3. Lọc tác giả theo quốc tịch
-GET {{LibraryManagementSystem_BE_HostAddress}}/api/authors?nationality=Việt Nam
-Accept: application/json
-
-###
-
-### 4. Lấy chi tiết tác giả theo ID
-GET {{LibraryManagementSystem_BE_HostAddress}}/api/authors/1
-Accept: application/json
-
-###
-
-### 5. Thêm mới tác giả
-POST {{LibraryManagementSystem_BE_HostAddress}}/api/authors
-Content-Type: application/json
-
-{
-  "name": "Nam Cao",
-  "bio": "Nhà văn hiện thực xuất sắc của Việt Nam",
-  "nationality": "Việt Nam"
-}
-
-###
-
-### 6. Cập nhật thông tin tác giả
-PUT {{LibraryManagementSystem_BE_HostAddress}}/api/authors/1
-Content-Type: application/json
-
-{
-  "name": "Nguyễn Nhật Ánh",
-  "bio": "Nhà văn nổi tiếng với nhiều tác phẩm thiếu nhi bán chạy nhất",
-  "nationality": "Việt Nam"
-}
-
-###
-
-### 7. Xóa mềm tác giả
-DELETE {{LibraryManagementSystem_BE_HostAddress}}/api/authors/1
-Accept: application/json

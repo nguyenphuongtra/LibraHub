@@ -4,13 +4,13 @@ namespace LibraryManagementSystem_BE.DTOs.Authors
 {
     public class AuthorUpdateDto
     {
-        [Required(ErrorMessage = "Tên tác giả không được để trống")]
-        [MaxLength(150, ErrorMessage = "Tên tác giả không được vượt quá 150 ký tự")]
+        [Required(ErrorMessage = "Author name is required.")]
+        [MaxLength(150, ErrorMessage = "Author name cannot exceed 150 characters.")]
         public string Name { get; set; } = string.Empty;
 
         public string? Bio { get; set; }
 
-        [MaxLength(60, ErrorMessage = "Quốc tịch không được vượt quá 60 ký tự")]
+        [MaxLength(60, ErrorMessage = "Nationality cannot exceed 60 characters.")]
         public string? Nationality { get; set; }
     }
 }

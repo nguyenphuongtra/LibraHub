@@ -46,11 +46,11 @@ namespace LibraryManagementSystem_BE.Services
         public async Task<AuthorResponseDto> CreateAsync(AuthorCreateDto dto)
         {
             if (string.IsNullOrWhiteSpace(dto.Name))
-                throw new ArgumentException("Tên tác giả không được để trống.");
+                throw new ArgumentException("Author name is required.");
 
             var existing = await _authorRepository.GetByNameAsync(dto.Name.Trim());
             if (existing != null)
-                throw new InvalidOperationException($"Tác giả '{dto.Name}' đã tồn tại.");
+                throw new InvalidOperationException($"Author '{dto.Name}' already exists.");
 
             var author = new Author
             {
@@ -75,14 +75,14 @@ namespace LibraryManagementSystem_BE.Services
         {
             var author = await _authorRepository.GetByIdAsync(id);
             if (author == null)
-                throw new KeyNotFoundException($"Không tìm thấy tác giả với ID = {id}.");
+                throw new KeyNotFoundException($"Author with ID {id} not found.");
 
             if (string.IsNullOrWhiteSpace(dto.Name))
-                throw new ArgumentException("Tên tác giả không được để trống.");
+                throw new ArgumentException("Author name is required.");
 
             var duplicate = await _authorRepository.GetByNameAsync(dto.Name.Trim());
             if (duplicate != null && duplicate.Id != id)
-                throw new InvalidOperationException($"Tác giả '{dto.Name}' đã tồn tại.");
+                throw new InvalidOperationException($"Author '{dto.Name}' already exists.");
 
             author.Name = dto.Name.Trim();
             author.Bio = dto.Bio?.Trim();
@@ -104,9 +104,9 @@ namespace LibraryManagementSystem_BE.Services
         {
             var author = await _authorRepository.GetByIdAsync(id);
             if (author == null)
-                throw new KeyNotFoundException($"Không tìm thấy tác giả với ID = {id}.");
+                throw new KeyNotFoundException($"Author with ID {id} not found.");
 
-            // Xóa mềm: đánh dấu thời điểm xóa
+            // Soft delete
             author.DeletedAt = DateTime.UtcNow;
 
             await _authorRepository.UpdateAsync(author);

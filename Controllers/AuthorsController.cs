@@ -30,7 +30,7 @@ namespace LibraryManagementSystem_BE.Controllers
         {
             var author = await _authorService.GetByIdAsync(id);
             if (author == null)
-                return NotFound(new { message = "Không tìm thấy tác giả." });
+                return NotFound(new { message = "Author not found." });
 
             return Ok(author);
         }
@@ -41,7 +41,7 @@ namespace LibraryManagementSystem_BE.Controllers
             try
             {
                 var author = await _authorService.CreateAsync(dto);
-                return CreatedAtAction(nameof(GetById), new { id = author.Id }, new { message = "Tạo tác giả thành công.", data = author });
+                return CreatedAtAction(nameof(GetById), new { id = author.Id }, new { message = "Author created successfully.", data = author });
             }
             catch (ArgumentException ex)
             {
@@ -59,7 +59,7 @@ namespace LibraryManagementSystem_BE.Controllers
             try
             {
                 var author = await _authorService.UpdateAsync(id, dto);
-                return Ok(new { message = "Cập nhật tác giả thành công.", data = author });
+                return Ok(new { message = "Author updated successfully.", data = author });
             }
             catch (KeyNotFoundException ex)
             {
@@ -81,7 +81,7 @@ namespace LibraryManagementSystem_BE.Controllers
             try
             {
                 await _authorService.DeleteAsync(id);
-                return Ok(new { message = "Xóa tác giả thành công." });
+                return Ok(new { message = "Author deleted successfully." });
             }
             catch (KeyNotFoundException ex)
             {

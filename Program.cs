@@ -5,9 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Hỗ trợ cấu hình riêng ở máy cục bộ (không commit lên Git)
-builder.Configuration.AddJsonFile("appsettings.local.json", optional: true, reloadOnChange: true);
-
 // Controllers
 builder.Services.AddControllers();
 
