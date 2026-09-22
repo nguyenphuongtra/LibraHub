@@ -25,8 +25,8 @@ namespace LibraryManagementSystem_BE.Controllers
             return Ok(authors);
         }
 
-        [HttpGet("{id:long}")]
-        public async Task<IActionResult> GetById(long id)
+        [HttpGet("{id:guid}")]
+        public async Task<IActionResult> GetById(Guid id)
         {
             var author = await _authorService.GetByIdAsync(id);
             if (author == null)
@@ -53,8 +53,8 @@ namespace LibraryManagementSystem_BE.Controllers
             }
         }
 
-        [HttpPut("{id:long}")]
-        public async Task<IActionResult> Update(long id, [FromBody] AuthorUpdateDto dto)
+        [HttpPut("{id:guid}")]
+        public async Task<IActionResult> Update(Guid id, [FromBody] AuthorUpdateDto dto)
         {
             try
             {
@@ -75,8 +75,8 @@ namespace LibraryManagementSystem_BE.Controllers
             }
         }
 
-        [HttpDelete("{id:long}")]
-        public async Task<IActionResult> Delete(long id)
+        [HttpDelete("{id:guid}")]
+        public async Task<IActionResult> Delete(Guid id)
         {
             try
             {

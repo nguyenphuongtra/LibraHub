@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -37,7 +38,7 @@ namespace LibraryManagementSystem_BE.Repositories
                 .ToListAsync();
         }
 
-        public async Task<Author?> GetByIdAsync(long id)
+        public async Task<Author?> GetByIdAsync(Guid id)
         {
             return await _context.Authors
                 .FirstOrDefaultAsync(a => a.Id == id && a.DeletedAt == null);

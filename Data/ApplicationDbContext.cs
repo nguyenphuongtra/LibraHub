@@ -19,7 +19,6 @@ namespace LibraryManagementSystem_BE.Data
             base.OnModelCreating(modelBuilder);
 
             modelBuilder.Entity<Author>()
-                .ToTable("authors")
                 .HasIndex(a => a.Name);
 
             modelBuilder.Entity<User>()

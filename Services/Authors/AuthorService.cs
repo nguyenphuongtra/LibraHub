@@ -29,7 +29,7 @@ namespace LibraryManagementSystem_BE.Services
             });
         }
 
-        public async Task<AuthorResponseDto?> GetByIdAsync(long id)
+        public async Task<AuthorResponseDto?> GetByIdAsync(Guid id)
         {
             var author = await _authorRepository.GetByIdAsync(id);
             if (author == null) return null;
@@ -54,6 +54,7 @@ namespace LibraryManagementSystem_BE.Services
 
             var author = new Author
             {
+                Id = Guid.NewGuid(),
                 Name = dto.Name.Trim(),
                 Bio = dto.Bio?.Trim(),
                 Nationality = dto.Nationality?.Trim()
@@ -71,7 +72,7 @@ namespace LibraryManagementSystem_BE.Services
             };
         }
 
-        public async Task<AuthorResponseDto> UpdateAsync(long id, AuthorUpdateDto dto)
+        public async Task<AuthorResponseDto> UpdateAsync(Guid id, AuthorUpdateDto dto)
         {
             var author = await _authorRepository.GetByIdAsync(id);
             if (author == null)
@@ -100,7 +101,7 @@ namespace LibraryManagementSystem_BE.Services
             };
         }
 
-        public async Task DeleteAsync(long id)
+        public async Task DeleteAsync(Guid id)
         {
             var author = await _authorRepository.GetByIdAsync(id);
             if (author == null)
