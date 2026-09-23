@@ -6,11 +6,12 @@ namespace LibraryManagementSystem_BE.DTOs.Categories
 
         public string Name { get; set; } = string.Empty;
 
-        public Guid? ParentId { get; set; }
-
-        // Tên thể loại cha, tiện hiển thị cho FE mà không cần gọi thêm API
-        public string? ParentName { get; set; }
-
         public string? Description { get; set; }
+
+        public bool IsActive { get; set; } = true;
+
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+        public DateTime? UpdatedAt { get; set; }
     }
 }
