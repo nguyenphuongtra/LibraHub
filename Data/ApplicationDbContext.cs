@@ -12,12 +12,16 @@ namespace LibraryManagementSystem_BE.Data
 
         public DbSet<User> Users => Set<User>();
         public DbSet<Role> Roles => Set<Role>();
+        public DbSet<Author> Authors => Set<Author>();
         public DbSet<Category> Categories => Set<Category>();
         public DbSet<Supplier> Suppliers => Set<Supplier>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<Author>()
+                .HasIndex(a => a.Name);
 
             modelBuilder.Entity<User>()
                 .HasOne(u => u.Role)
@@ -40,12 +44,6 @@ namespace LibraryManagementSystem_BE.Data
             modelBuilder.Entity<Category>()
                 .HasIndex(c => c.Name)
                 .IsUnique();
-
-            modelBuilder.Entity<Category>()
-                .HasOne(c => c.Parent)
-                .WithMany(c => c.Children)
-                .HasForeignKey(c => c.ParentId)
-                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }
