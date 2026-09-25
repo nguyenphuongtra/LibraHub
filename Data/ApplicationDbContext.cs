@@ -13,6 +13,7 @@ namespace LibraryManagementSystem_BE.Data
         public DbSet<User> Users => Set<User>();
         public DbSet<Role> Roles => Set<Role>();
         public DbSet<Category> Categories => Set<Category>();
+        public DbSet<Supplier> Suppliers => Set<Supplier>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
