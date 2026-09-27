@@ -14,6 +14,7 @@ namespace LibraryManagementSystem_BE.Data
         public DbSet<Role> Roles => Set<Role>();
         public DbSet<Author> Authors => Set<Author>();
         public DbSet<Category> Categories => Set<Category>();
+        public DbSet<Supplier> Suppliers => Set<Supplier>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
