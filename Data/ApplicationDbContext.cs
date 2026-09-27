@@ -13,6 +13,7 @@ namespace LibraryManagementSystem_BE.Data
         public DbSet<User> Users => Set<User>();
         public DbSet<Role> Roles => Set<Role>();
         public DbSet<Author> Authors => Set<Author>();
+        public DbSet<Publisher> Publishers => Set<Publisher>();
         public DbSet<Category> Categories => Set<Category>();
         public DbSet<Supplier> Suppliers => Set<Supplier>();
 
@@ -22,6 +23,9 @@ namespace LibraryManagementSystem_BE.Data
 
             modelBuilder.Entity<Author>()
                 .HasIndex(a => a.Name);
+
+            modelBuilder.Entity<Publisher>()
+                .HasIndex(p => p.Name);
 
             modelBuilder.Entity<User>()
                 .HasOne(u => u.Role)
