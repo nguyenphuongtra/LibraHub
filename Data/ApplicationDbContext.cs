@@ -14,6 +14,8 @@ namespace LibraryManagementSystem_BE.Data
         public DbSet<Role> Roles => Set<Role>();
         public DbSet<Author> Authors => Set<Author>();
         public DbSet<Publisher> Publishers => Set<Publisher>();
+        public DbSet<Category> Categories => Set<Category>();
+        public DbSet<Supplier> Suppliers => Set<Supplier>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -41,6 +43,10 @@ namespace LibraryManagementSystem_BE.Data
 
             modelBuilder.Entity<Role>()
                 .HasIndex(r => r.Name)
+                .IsUnique();
+
+            modelBuilder.Entity<Category>()
+                .HasIndex(c => c.Name)
                 .IsUnique();
         }
     }
