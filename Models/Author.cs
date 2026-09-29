@@ -20,5 +20,7 @@ namespace LibraryManagementSystem_BE.Models
         public string? Nationality { get; set; }
 
         public DateTime? DeletedAt { get; set; }
+
+        public virtual ICollection<BookAuthor> BookAuthors { get; set; } = new List<BookAuthor>();
     }
 }

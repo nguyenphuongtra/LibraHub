@@ -51,5 +51,7 @@ namespace LibraryManagementSystem_BE.Models
 
         [ForeignKey(nameof(PublisherId))]
         public virtual Publisher? Publisher { get; set; }
+
+        public virtual ICollection<BookAuthor> BookAuthors { get; set; } = new List<BookAuthor>();
     }
 }

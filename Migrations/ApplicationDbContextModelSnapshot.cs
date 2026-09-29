@@ -114,6 +114,21 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.ToTable("Books");
                 });
 
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.BookAuthor", b =>
+                {
+                    b.Property<Guid>("BookId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("BookId", "AuthorId");
+
+                    b.HasIndex("AuthorId");
+
+                    b.ToTable("BookAuthors");
+                });
+
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.Category", b =>
                 {
                     b.Property<Guid>("Id")
@@ -345,6 +360,26 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.Navigation("Category");
 
                     b.Navigation("Publisher");
+
+                });
+
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.BookAuthor", b =>
+                {
+                    b.HasOne("LibraryManagementSystem_BE.Models.Author", "Author")
+                        .WithMany("BookAuthors")
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LibraryManagementSystem_BE.Models.Book", "Book")
+                        .WithMany("BookAuthors")
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Author");
+
+                    b.Navigation("Book");
                 });
 
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.User", b =>
