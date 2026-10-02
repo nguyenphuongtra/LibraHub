@@ -164,6 +164,41 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.ToTable("Categories");
                 });
 
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.Location", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<bool>("Status")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("Locations");
+                });
+
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.Publisher", b =>
                 {
                     b.Property<Guid>("Id")
@@ -360,7 +395,6 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.Navigation("Category");
 
                     b.Navigation("Publisher");
-
                 });
 
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.BookAuthor", b =>
@@ -391,6 +425,16 @@ namespace LibraryManagementSystem_BE.Migrations
                         .IsRequired();
 
                     b.Navigation("Role");
+                });
+
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.Author", b =>
+                {
+                    b.Navigation("BookAuthors");
+                });
+
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.Book", b =>
+                {
+                    b.Navigation("BookAuthors");
                 });
 
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.Role", b =>
