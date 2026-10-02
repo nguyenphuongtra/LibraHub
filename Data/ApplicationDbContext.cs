@@ -16,6 +16,7 @@ namespace LibraryManagementSystem_BE.Data
         public DbSet<Publisher> Publishers => Set<Publisher>();
         public DbSet<Category> Categories => Set<Category>();
         public DbSet<Supplier> Suppliers => Set<Supplier>();
+        public DbSet<Location> Locations => Set<Location>();
         public DbSet<Book> Books => Set<Book>();
         public DbSet<BookAuthor> BookAuthors => Set<BookAuthor>();
 
@@ -49,6 +50,10 @@ namespace LibraryManagementSystem_BE.Data
 
             modelBuilder.Entity<Category>()
                 .HasIndex(c => c.Name)
+                .IsUnique();
+
+            modelBuilder.Entity<Location>()
+                .HasIndex(l => l.Code)
                 .IsUnique();
 
             modelBuilder.Entity<Book>()
