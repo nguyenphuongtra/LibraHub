@@ -16,6 +16,8 @@ namespace LibraryManagementSystem_BE.Data
         public DbSet<Publisher> Publishers => Set<Publisher>();
         public DbSet<Category> Categories => Set<Category>();
         public DbSet<Supplier> Suppliers => Set<Supplier>();
+        public DbSet<Location> Locations => Set<Location>();
+        public DbSet<ImportReceipt> ImportReceipts => Set<ImportReceipt>();
         public DbSet<Book> Books => Set<Book>();
         public DbSet<BookAuthor> BookAuthors => Set<BookAuthor>();
 
@@ -50,6 +52,26 @@ namespace LibraryManagementSystem_BE.Data
             modelBuilder.Entity<Category>()
                 .HasIndex(c => c.Name)
                 .IsUnique();
+
+            modelBuilder.Entity<Location>()
+                .HasIndex(l => l.Code)
+                .IsUnique();
+
+            modelBuilder.Entity<ImportReceipt>()
+                .HasIndex(r => r.ReceiptCode)
+                .IsUnique();
+
+            modelBuilder.Entity<ImportReceipt>()
+                .HasOne(r => r.Supplier)
+                .WithMany()
+                .HasForeignKey(r => r.SupplierId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<ImportReceipt>()
+                .HasOne(r => r.CreatedByUser)
+                .WithMany()
+                .HasForeignKey(r => r.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<Book>()
                 .HasIndex(b => b.ISBN);
