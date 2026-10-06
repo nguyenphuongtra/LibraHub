@@ -20,6 +20,9 @@ namespace LibraryManagementSystem_BE.Data
         public DbSet<ImportReceipt> ImportReceipts => Set<ImportReceipt>();
         public DbSet<Book> Books => Set<Book>();
         public DbSet<BookAuthor> BookAuthors => Set<BookAuthor>();
+        public DbSet<Review> Reviews => Set<Review>();
+        public DbSet<Reservation> Reservations => Set<Reservation>();
+
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -101,6 +104,30 @@ namespace LibraryManagementSystem_BE.Data
                 .HasOne(ba => ba.Author)
                 .WithMany(a => a.BookAuthors)
                 .HasForeignKey(ba => ba.AuthorId)
+                .OnDelete(DeleteBehavior.Restrict);
+            // Review: Unique constraint - one user can only review one book once
+            modelBuilder.Entity<Review>()
+                .HasIndex(r => new { r.UserId, r.BookId })
+                .IsUnique()
+                .HasFilter("[DeletedAt] IS NULL");
+
+            modelBuilder.Entity<Review>()
+                .HasOne(r => r.User)
+                .WithMany()
+                .HasForeignKey(r => r.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Reservation config
+            modelBuilder.Entity<Reservation>()
+                .HasOne(r => r.User)
+                .WithMany()
+                .HasForeignKey(r => r.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+            
+            modelBuilder.Entity<Reservation>()
+                .HasOne(r => r.Book)
+                .WithMany()
+                .HasForeignKey(r => r.BookId)
                 .OnDelete(DeleteBehavior.Restrict);
         }
     }
