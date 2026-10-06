@@ -164,6 +164,54 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.ToTable("Categories");
                 });
 
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.ImportReceipt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ImportDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("ReceiptCode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<Guid>("SupplierId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedBy");
+
+                    b.HasIndex("ReceiptCode")
+                        .IsUnique();
+
+                    b.HasIndex("SupplierId");
+
+                    b.ToTable("ImportReceipts");
+                });
+
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.Location", b =>
                 {
                     b.Property<Guid>("Id")
@@ -460,15 +508,23 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.Navigation("Book");
                 });
 
-            modelBuilder.Entity("LibraryManagementSystem_BE.Models.Review", b =>
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.ImportReceipt", b =>
                 {
-                    b.HasOne("LibraryManagementSystem_BE.Models.User", "User")
+                    b.HasOne("LibraryManagementSystem_BE.Models.User", "CreatedByUser")
                         .WithMany()
-                        .HasForeignKey("UserId")
+                        .HasForeignKey("CreatedBy")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("User");
+                    b.HasOne("LibraryManagementSystem_BE.Models.Supplier", "Supplier")
+                        .WithMany()
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("Supplier");
                 });
 
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.User", b =>
