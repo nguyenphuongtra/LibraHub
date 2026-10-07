@@ -52,3 +52,7 @@ Thumbs.db
 GeneratedFiles/
 *.g.cs
 *.AssemblyInfo.cs
+
+.env
+.env.*
+!.env.example

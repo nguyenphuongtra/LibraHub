@@ -1,16 +1,19 @@
 using LibraryManagementSystem_BE.DTOs.Users;
 using LibraryManagementSystem_BE.Models;
 using LibraryManagementSystem_BE.Repositories;
+using LibraryManagementSystem_BE.Services.Auth.Interfaces;
 
 namespace LibraryManagementSystem_BE.Services
 {
     public class UserService : IUserService
     {
         private readonly IUserRepository _userRepository;
+        private readonly IPasswordHasher _passwordHasher;
 
-        public UserService(IUserRepository userRepository)
+        public UserService(IUserRepository userRepository, IPasswordHasher passwordHasher)
         {
             _userRepository = userRepository;
+            _passwordHasher = passwordHasher;
         }
 
         public async Task<IEnumerable<UserResponseDto>> GetAllAsync()
@@ -23,63 +26,6 @@ namespace LibraryManagementSystem_BE.Services
         {
             var user = await _userRepository.GetByIdAsync(id);
             return user == null ? null : MapToResponseDto(user);
-        }
-
-        public async Task<UserResponseDto> RegisterAsync(UserRegisterDto dto)
-        {
-            if (string.IsNullOrWhiteSpace(dto.Email))
-                throw new ArgumentException("Email is required.");
-
-            if (string.IsNullOrWhiteSpace(dto.Password) || dto.Password.Length < 8)
-                throw new ArgumentException("Password must be at least 8 characters.");
-
-            if (dto.Password != dto.ConfirmPassword)
-                throw new ArgumentException("Passwords do not match.");
-
-            var existingUser = await _userRepository.GetByEmailAsync(dto.Email.Trim());
-            if (existingUser != null)
-                throw new InvalidOperationException("Email already exists.");
-
-            var memberRole = await _userRepository.GetRoleByNameAsync("Member");
-
-            CreatePasswordHash(dto.Password, out byte[] hash, out byte[] salt);
-
-            var user = new User
-            {
-                Id = Guid.NewGuid(),
-                RoleId = memberRole.Id,
-                UserCode = GenerateUserCode(),
-                Email = dto.Email.Trim(),
-                PasswordHash = hash,
-                PasswordSalt = salt,
-                FullName = dto.FullName.Trim(),
-                PhoneNumber = dto.PhoneNumber,
-                DateOfBirth = dto.DateOfBirth,
-                Gender = dto.Gender,
-                Address = dto.Address,
-                Status = UserStatus.Active,
-                CreatedAt = DateTime.UtcNow
-            };
-
-            await _userRepository.AddAsync(user);
-            await _userRepository.SaveChangesAsync();
-
-            return MapToResponseDto(user);
-        }
-
-        public async Task<UserResponseDto> LoginAsync(UserLoginDto dto)
-        {
-            var user = await _userRepository.GetByEmailAsync(dto.Email.Trim());
-            if (user == null)
-                throw new KeyNotFoundException("User not found.");
-
-            if (!VerifyPasswordHash(dto.Password, user.PasswordHash, user.PasswordSalt))
-                throw new UnauthorizedAccessException("Invalid password.");
-
-            if (user.Status != UserStatus.Active)
-                throw new InvalidOperationException("User account is not active.");
-
-            return MapToResponseDto(user);
         }
 
         public async Task<UserResponseDto> UpdateAsync(Guid id, UserUpdateDto dto)
@@ -113,13 +59,13 @@ namespace LibraryManagementSystem_BE.Services
             if (user == null)
                 throw new KeyNotFoundException("User not found.");
 
-            if (!VerifyPasswordHash(dto.CurrentPassword, user.PasswordHash, user.PasswordSalt))
+            if (!_passwordHasher.Verify(dto.CurrentPassword, user.PasswordHash, user.PasswordSalt))
                 throw new UnauthorizedAccessException("Current password is incorrect.");
 
             if (string.IsNullOrWhiteSpace(dto.NewPassword) || dto.NewPassword.Length < 8)
                 throw new ArgumentException("New password must be at least 8 characters.");
 
-            CreatePasswordHash(dto.NewPassword, out byte[] hash, out byte[] salt);
+            _passwordHasher.CreateHash(dto.NewPassword, out byte[] hash, out byte[] salt);
             user.PasswordHash = hash;
             user.PasswordSalt = salt;
             user.UpdatedAt = DateTime.UtcNow;
@@ -138,25 +84,6 @@ namespace LibraryManagementSystem_BE.Services
 
             await _userRepository.DeleteAsync(user);
             await _userRepository.SaveChangesAsync();
-        }
-
-        private static void CreatePasswordHash(string password, out byte[] passwordHash, out byte[] passwordSalt)
-        {
-            using var hmac = new System.Security.Cryptography.HMACSHA512();
-            passwordSalt = hmac.Key;
-            passwordHash = hmac.ComputeHash(System.Text.Encoding.UTF8.GetBytes(password));
-        }
-
-        private static bool VerifyPasswordHash(string password, byte[] storedHash, byte[] storedSalt)
-        {
-            using var hmac = new System.Security.Cryptography.HMACSHA512(storedSalt);
-            var computedHash = hmac.ComputeHash(System.Text.Encoding.UTF8.GetBytes(password));
-            return computedHash.SequenceEqual(storedHash);
-        }
-
-        private static string GenerateUserCode()
-        {
-            return $"USR-{Random.Shared.Next(100000, 999999)}";
         }
 
         private static UserResponseDto MapToResponseDto(User user)
