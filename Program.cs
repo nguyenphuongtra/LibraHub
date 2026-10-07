@@ -1,7 +1,9 @@
 using LibraryManagementSystem_BE.Data;
 using LibraryManagementSystem_BE.Configurations;
 using LibraryManagementSystem_BE.Repositories;
+using LibraryManagementSystem_BE.Repositories.Roles;
 using LibraryManagementSystem_BE.Services;
+using LibraryManagementSystem_BE.Services.Roles;
 using LibraryManagementSystem_BE.Services.Auth;
 using LibraryManagementSystem_BE.Services.Auth.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -56,6 +58,8 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 // Dependency Injection
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IRoleRepository, RoleRepository>();
+builder.Services.AddScoped<IRoleService, RoleService>();
 builder.Services.AddScoped<AuthRefreshTokenRepositoryInterface, AuthRefreshTokenRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IJwtService, JwtService>();

@@ -1,13 +1,16 @@
 using System;
 using System.Collections.Generic;
+using System.Security.Claims;
 using System.Threading.Tasks;
 using LibraryManagementSystem_BE.DTOs.Reservations;
 using LibraryManagementSystem_BE.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LibraryManagementSystem_BE.Controllers
 {
     [ApiController]
+    [Authorize]
     [Route("api/[controller]")]
     public class ReservationsController : ControllerBase
     {
@@ -19,25 +22,36 @@ namespace LibraryManagementSystem_BE.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "Admin,Librarian,Member")]
         public async Task<IActionResult> GetAll([FromQuery] Guid? userId, [FromQuery] Guid? bookId)
         {
+            if (User.IsInRole("Member"))
+                userId = GetCurrentUserId();
+
             var reservations = await _reservationService.GetAllAsync(userId, bookId);
             return Ok(reservations);
         }
 
         [HttpGet("{id:guid}")]
+        [Authorize(Roles = "Admin,Librarian,Member")]
         public async Task<IActionResult> GetById(Guid id)
         {
             var reservation = await _reservationService.GetByIdAsync(id);
             if (reservation == null)
                 return NotFound(new { message = "Reservation not found." });
+            if (User.IsInRole("Member") && reservation.UserId != GetCurrentUserId())
+                return Forbid();
 
             return Ok(reservation);
         }
 
         [HttpPost]
+        [Authorize(Roles = "Admin,Librarian,Member")]
         public async Task<IActionResult> Create([FromBody] ReservationCreateDto dto)
         {
+            if (User.IsInRole("Member"))
+                dto.UserId = GetCurrentUserId();
+
             try
             {
                 var reservation = await _reservationService.CreateAsync(dto);
@@ -50,6 +64,7 @@ namespace LibraryManagementSystem_BE.Controllers
         }
 
         [HttpPut("{id:guid}")]
+        [Authorize(Roles = "Admin,Librarian")]
         public async Task<IActionResult> Update(Guid id, [FromBody] ReservationUpdateDto dto)
         {
             try
@@ -64,6 +79,7 @@ namespace LibraryManagementSystem_BE.Controllers
         }
 
         [HttpDelete("{id:guid}")]
+        [Authorize(Roles = "Admin,Librarian")]
         public async Task<IActionResult> Delete(Guid id)
         {
             try
@@ -75,6 +91,11 @@ namespace LibraryManagementSystem_BE.Controllers
             {
                 return NotFound(new { message = ex.Message });
             }
+        }
+
+        private Guid GetCurrentUserId()
+        {
+            return Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         }
     }
 }
