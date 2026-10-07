@@ -1,5 +1,6 @@
 using LibraryManagementSystem_BE.DTOs.Books;
 using LibraryManagementSystem_BE.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LibraryManagementSystem_BE.Controllers
@@ -16,6 +17,7 @@ namespace LibraryManagementSystem_BE.Controllers
         }
 
         [HttpGet]
+        [AllowAnonymous]
         public async Task<IActionResult> GetAll(
             [FromQuery] string? keyword,
             [FromQuery] Guid? categoryId,
@@ -30,6 +32,7 @@ namespace LibraryManagementSystem_BE.Controllers
         }
 
         [HttpGet("{id:guid}")]
+        [AllowAnonymous]
         public async Task<IActionResult> GetById(Guid id)
         {
             var book = await _bookService.GetByIdAsync(id);
@@ -46,6 +49,7 @@ namespace LibraryManagementSystem_BE.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = "Admin,Librarian")]
         public async Task<IActionResult> Create(BookCreateDto dto)
         {
             try
@@ -78,6 +82,7 @@ namespace LibraryManagementSystem_BE.Controllers
         }
 
         [HttpPut("{id:guid}")]
+        [Authorize(Roles = "Admin,Librarian")]
         public async Task<IActionResult> Update(
             Guid id,
             BookUpdateDto dto)
@@ -116,6 +121,7 @@ namespace LibraryManagementSystem_BE.Controllers
         }
 
         [HttpDelete("{id:guid}")]
+        [Authorize(Roles = "Admin,Librarian")]
         public async Task<IActionResult> Delete(Guid id)
         {
             try

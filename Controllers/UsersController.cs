@@ -1,10 +1,13 @@
+using System.Security.Claims;
 using LibraryManagementSystem_BE.DTOs.Users;
 using LibraryManagementSystem_BE.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LibraryManagementSystem_BE.Controllers
 {
     [ApiController]
+    [Authorize]
     [Route("api/[controller]")]
     public class UsersController : ControllerBase
     {
@@ -16,6 +19,7 @@ namespace LibraryManagementSystem_BE.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "Admin,Librarian")]
         public async Task<IActionResult> GetAll()
         {
             var users = await _userService.GetAllAsync();
@@ -25,6 +29,9 @@ namespace LibraryManagementSystem_BE.Controllers
         [HttpGet("{id:guid}")]
         public async Task<IActionResult> GetById(Guid id)
         {
+            if (!CanAccessUser(id))
+                return Forbid();
+
             var user = await _userService.GetByIdAsync(id);
             if (user == null)
                 return NotFound(new { message = "User not found." });
@@ -35,6 +42,9 @@ namespace LibraryManagementSystem_BE.Controllers
         [HttpPut("{id:guid}")]
         public async Task<IActionResult> Update(Guid id, [FromBody] UserUpdateDto dto)
         {
+            if (!CanAccessUser(id))
+                return Forbid();
+
             try
             {
                 var user = await _userService.UpdateAsync(id, dto);
@@ -57,6 +67,9 @@ namespace LibraryManagementSystem_BE.Controllers
         [HttpPut("{id:guid}/change-password")]
         public async Task<IActionResult> ChangePassword(Guid id, [FromBody] UserChangePasswordDto dto)
         {
+            if (!IsCurrentUser(id))
+                return Forbid();
+
             try
             {
                 var user = await _userService.ChangePasswordAsync(id, dto);
@@ -77,6 +90,7 @@ namespace LibraryManagementSystem_BE.Controllers
         }
 
         [HttpDelete("{id:guid}")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Delete(Guid id)
         {
             try
@@ -88,6 +102,17 @@ namespace LibraryManagementSystem_BE.Controllers
             {
                 return NotFound(new { message = ex.Message });
             }
+        }
+
+        private bool CanAccessUser(Guid id)
+        {
+            return User.IsInRole("Admin") || User.IsInRole("Librarian") || IsCurrentUser(id);
+        }
+
+        private bool IsCurrentUser(Guid id)
+        {
+            return Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentUserId) &&
+                   currentUserId == id;
         }
     }
 }
