@@ -12,6 +12,7 @@ namespace LibraryManagementSystem_BE.Data
 
         public DbSet<User> Users => Set<User>();
         public DbSet<Role> Roles => Set<Role>();
+        public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
         public DbSet<Author> Authors => Set<Author>();
         public DbSet<Publisher> Publishers => Set<Publisher>();
         public DbSet<Category> Categories => Set<Category>();
@@ -51,6 +52,16 @@ namespace LibraryManagementSystem_BE.Data
             modelBuilder.Entity<Role>()
                 .HasIndex(r => r.Name)
                 .IsUnique();
+
+            modelBuilder.Entity<RefreshToken>()
+                .HasIndex(token => token.TokenHash)
+                .IsUnique();
+
+            modelBuilder.Entity<RefreshToken>()
+                .HasOne(token => token.User)
+                .WithMany()
+                .HasForeignKey(token => token.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<Category>()
                 .HasIndex(c => c.Name)
