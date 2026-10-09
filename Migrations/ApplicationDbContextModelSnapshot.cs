@@ -164,6 +164,45 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.ToTable("Categories");
                 });
 
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.ImportDetail", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BookId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("ImportReceiptId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("TotalPrice")
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookId");
+
+                    b.HasIndex("ImportReceiptId");
+
+                    b.ToTable("ImportDetails");
+                });
+
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.ImportReceipt", b =>
                 {
                     b.Property<Guid>("Id")
@@ -245,6 +284,49 @@ namespace LibraryManagementSystem_BE.Migrations
                         .IsUnique();
 
                     b.ToTable("Locations");
+                });
+
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.Notification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsRead")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "IsRead");
+
+                    b.ToTable("Notifications");
                 });
 
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.Publisher", b =>
@@ -606,6 +688,25 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.Navigation("Book");
                 });
 
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.ImportDetail", b =>
+                {
+                    b.HasOne("LibraryManagementSystem_BE.Models.Book", "Book")
+                        .WithMany()
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LibraryManagementSystem_BE.Models.ImportReceipt", "ImportReceipt")
+                        .WithMany()
+                        .HasForeignKey("ImportReceiptId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Book");
+
+                    b.Navigation("ImportReceipt");
+                });
+
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.ImportReceipt", b =>
                 {
                     b.HasOne("LibraryManagementSystem_BE.Models.User", "CreatedByUser")
@@ -623,6 +724,17 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.Navigation("CreatedByUser");
 
                     b.Navigation("Supplier");
+                });
+
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.Notification", b =>
+                {
+                    b.HasOne("LibraryManagementSystem_BE.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.RefreshToken", b =>
