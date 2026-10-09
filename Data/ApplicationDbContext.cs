@@ -23,7 +23,8 @@ namespace LibraryManagementSystem_BE.Data
         public DbSet<BookAuthor> BookAuthors => Set<BookAuthor>();
         public DbSet<Review> Reviews => Set<Review>();
         public DbSet<Reservation> Reservations => Set<Reservation>();
-
+        public DbSet<ImportDetail> ImportDetails => Set<ImportDetail>();
+        public DbSet<Notification> Notifications => Set<Notification>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -140,6 +141,27 @@ namespace LibraryManagementSystem_BE.Data
                 .WithMany()
                 .HasForeignKey(r => r.BookId)
                 .OnDelete(DeleteBehavior.Restrict);
+            
+            modelBuilder.Entity<ImportDetail>()
+                .HasOne(d => d.ImportReceipt)
+                .WithMany()
+                .HasForeignKey(d => d.ImportReceiptId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<ImportDetail>()
+                .HasOne(d => d.Book)
+                .WithMany()
+                .HasForeignKey(d => d.BookId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Notification>()
+                .HasOne(n => n.User)
+                .WithMany()
+                .HasForeignKey(n => n.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<Notification>()
+                .HasIndex(n => new { n.UserId, n.IsRead });
         }
     }
 }
