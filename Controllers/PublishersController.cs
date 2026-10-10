@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using LibraryManagementSystem_BE.DTOs.Publishers;
 using LibraryManagementSystem_BE.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LibraryManagementSystem_BE.Controllers
@@ -19,6 +20,7 @@ namespace LibraryManagementSystem_BE.Controllers
         }
 
         [HttpGet]
+        [AllowAnonymous]
         public async Task<IActionResult> GetAll([FromQuery] string? keyword)
         {
             var publishers = await _publisherService.GetAllAsync(keyword);
@@ -26,6 +28,7 @@ namespace LibraryManagementSystem_BE.Controllers
         }
 
         [HttpGet("{id:guid}")]
+        [AllowAnonymous]
         public async Task<IActionResult> GetById(Guid id)
         {
             var publisher = await _publisherService.GetByIdAsync(id);
@@ -36,6 +39,7 @@ namespace LibraryManagementSystem_BE.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = "Admin,Librarian")]
         public async Task<IActionResult> Create([FromBody] PublisherCreateDto dto)
         {
             try
@@ -54,6 +58,7 @@ namespace LibraryManagementSystem_BE.Controllers
         }
 
         [HttpPut("{id:guid}")]
+        [Authorize(Roles = "Admin,Librarian")]
         public async Task<IActionResult> Update(Guid id, [FromBody] PublisherUpdateDto dto)
         {
             try
@@ -76,6 +81,7 @@ namespace LibraryManagementSystem_BE.Controllers
         }
 
         [HttpDelete("{id:guid}")]
+        [Authorize(Roles = "Admin,Librarian")]
         public async Task<IActionResult> Delete(Guid id)
         {
             try

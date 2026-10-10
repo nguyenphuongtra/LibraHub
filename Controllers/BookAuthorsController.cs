@@ -1,5 +1,6 @@
 using LibraryManagementSystem_BE.DTOs.BookAuthors;
 using LibraryManagementSystem_BE.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LibraryManagementSystem_BE.Controllers
@@ -16,6 +17,7 @@ namespace LibraryManagementSystem_BE.Controllers
         }
 
         [HttpGet]
+        [AllowAnonymous]
         public async Task<IActionResult> GetAll(
             [FromQuery] Guid? bookId,
             [FromQuery] Guid? authorId)
@@ -27,6 +29,7 @@ namespace LibraryManagementSystem_BE.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = "Admin,Librarian")]
         public async Task<IActionResult> Create(
             [FromBody] BookAuthorCreateDto dto)
         {
@@ -57,6 +60,7 @@ namespace LibraryManagementSystem_BE.Controllers
         }
 
         [HttpDelete("{bookId:guid}/{authorId:guid}")]
+        [Authorize(Roles = "Admin,Librarian")]
         public async Task<IActionResult> Delete(
             Guid bookId,
             Guid authorId)

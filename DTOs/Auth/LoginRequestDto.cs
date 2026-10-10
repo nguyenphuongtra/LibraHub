@@ -1,8 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace LibraryManagementSystem_BE.DTOs.Users
+namespace LibraryManagementSystem_BE.DTOs.Auth
 {
-    public class UserLoginDto
+    public class LoginRequestDto
     {
         [Required]
         [EmailAddress]
@@ -12,5 +12,4 @@ namespace LibraryManagementSystem_BE.DTOs.Users
         [Required]
         public string Password { get; set; } = string.Empty;
     }
-
 }

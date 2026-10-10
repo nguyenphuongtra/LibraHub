@@ -1,9 +1,23 @@
 using LibraryManagementSystem_BE.Data;
+using LibraryManagementSystem_BE.Configurations;
 using LibraryManagementSystem_BE.Repositories;
+using LibraryManagementSystem_BE.Repositories.Roles;
 using LibraryManagementSystem_BE.Services;
+using LibraryManagementSystem_BE.Services.Roles;
+using LibraryManagementSystem_BE.Services.Auth;
+using LibraryManagementSystem_BE.Services.Auth.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
+using AuthRefreshTokenRepository = LibraryManagementSystem_BE.Repositories.Auth.RefreshTokenRepository;
+using AuthRefreshTokenRepositoryInterface = LibraryManagementSystem_BE.Repositories.Auth.Interfaces.IRefreshTokenRepository;
+
+DotNetEnv.Env.Load();
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Configuration.AddEnvironmentVariables();
 
 // Controllers
 builder.Services.AddControllers();
@@ -11,6 +25,30 @@ builder.Services.AddControllers();
 // Swagger
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
+var jwtSettings = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>()
+    ?? throw new InvalidOperationException("JwtSettings configuration is required.");
+if (Encoding.UTF8.GetByteCount(jwtSettings.SigningKey) < 32)
+    throw new InvalidOperationException("JwtSettings:SigningKey must be at least 32 bytes.");
+if (jwtSettings.AccessTokenMinutes <= 0 || jwtSettings.RefreshTokenDays <= 0)
+    throw new InvalidOperationException("JWT token lifetimes must be positive.");
+
+builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection(JwtSettings.SectionName));
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtSettings.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwtSettings.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.SigningKey)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30)
+        };
+    });
 
 // Database
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
@@ -20,6 +58,12 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 // Dependency Injection
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IRoleRepository, RoleRepository>();
+builder.Services.AddScoped<IRoleService, RoleService>();
+builder.Services.AddScoped<AuthRefreshTokenRepositoryInterface, AuthRefreshTokenRepository>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IJwtService, JwtService>();
+builder.Services.AddScoped<IPasswordHasher, PasswordHasher>();
 builder.Services.AddScoped<IAuthorRepository, AuthorRepository>();
 builder.Services.AddScoped<IAuthorService, AuthorService>();
 builder.Services.AddScoped<IPublisherRepository, PublisherRepository>();
@@ -30,6 +74,8 @@ builder.Services.AddScoped<ISupplierRepository, SupplierRepository>();
 builder.Services.AddScoped<ISupplierService, SupplierService>();
 builder.Services.AddScoped<ILocationRepository, LocationRepository>();
 builder.Services.AddScoped<ILocationService, LocationService>();
+builder.Services.AddScoped<IImportReceiptRepository, ImportReceiptRepository>();
+builder.Services.AddScoped<IImportReceiptService, ImportReceiptService>();
 builder.Services.AddScoped<IBookRepository, BookRepository>();
 builder.Services.AddScoped<IBookService, BookService>();
 builder.Services.AddScoped<IBookAuthorRepository, BookAuthorRepository>();
@@ -42,6 +88,10 @@ builder.Services.AddScoped<IBookCopiesRepository, BookCopiesRepository>();
 builder.Services.AddScoped<IBookCopiesService, BookCopiesService>();
 builder.Services.AddScoped<IBorrowingRepository, BorrowingRepository>();
 builder.Services.AddScoped<IBorrowingService, BorrowingService>();
+builder.Services.AddScoped<IImportDetailRepository, ImportDetailRepository>();
+builder.Services.AddScoped<IImportDetailService, ImportDetailService>();
+builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
 
 var app = builder.Build();
 
@@ -54,6 +104,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

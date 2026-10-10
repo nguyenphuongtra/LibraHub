@@ -1,10 +1,9 @@
-using System;
 using System.ComponentModel.DataAnnotations;
 using LibraryManagementSystem_BE.Models;
 
-namespace LibraryManagementSystem_BE.DTOs.Users
+namespace LibraryManagementSystem_BE.DTOs.Auth
 {
-    public class UserRegisterDto
+    public class RegisterRequestDto
     {
         [Required]
         [EmailAddress]
@@ -29,7 +28,6 @@ namespace LibraryManagementSystem_BE.DTOs.Users
         public string? PhoneNumber { get; set; }
 
         public DateOnly? DateOfBirth { get; set; }
-
         public Gender Gender { get; set; } = Gender.Unknown;
 
         [MaxLength(255)]
