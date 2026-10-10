@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Security.Claims;
 using System.Threading.Tasks;
 using LibraryManagementSystem_BE.DTOs.Reviews;
 using LibraryManagementSystem_BE.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LibraryManagementSystem_BE.Controllers
@@ -19,6 +21,7 @@ namespace LibraryManagementSystem_BE.Controllers
         }
 
         [HttpGet]
+        [AllowAnonymous]
         public async Task<IActionResult> GetAll([FromQuery] Guid? userId, [FromQuery] Guid? bookId)
         {
             var reviews = await _reviewService.GetAllAsync(userId, bookId);
@@ -26,6 +29,7 @@ namespace LibraryManagementSystem_BE.Controllers
         }
 
         [HttpGet("{id:guid}")]
+        [AllowAnonymous]
         public async Task<IActionResult> GetById(Guid id)
         {
             var review = await _reviewService.GetByIdAsync(id);
@@ -36,8 +40,12 @@ namespace LibraryManagementSystem_BE.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = "Member")]
         public async Task<IActionResult> Create([FromBody] ReviewCreateDto dto)
         {
+            dto.UserId = GetCurrentUserId();
+            dto.Status = null;
+
             try
             {
                 var review = await _reviewService.CreateAsync(dto);
@@ -54,8 +62,17 @@ namespace LibraryManagementSystem_BE.Controllers
         }
 
         [HttpPut("{id:guid}")]
+        [Authorize(Roles = "Admin,Librarian,Member")]
         public async Task<IActionResult> Update(Guid id, [FromBody] ReviewUpdateDto dto)
         {
+            var existingReview = await _reviewService.GetByIdAsync(id);
+            if (existingReview == null)
+                return NotFound(new { message = "Review not found." });
+            if (User.IsInRole("Member") && existingReview.UserId != GetCurrentUserId())
+                return Forbid();
+            if (User.IsInRole("Member"))
+                dto.Status = existingReview.Status;
+
             try
             {
                 var review = await _reviewService.UpdateAsync(id, dto);
@@ -72,8 +89,15 @@ namespace LibraryManagementSystem_BE.Controllers
         }
 
         [HttpDelete("{id:guid}")]
+        [Authorize(Roles = "Admin,Librarian,Member")]
         public async Task<IActionResult> Delete(Guid id)
         {
+            var existingReview = await _reviewService.GetByIdAsync(id);
+            if (existingReview == null)
+                return NotFound(new { message = "Review not found." });
+            if (User.IsInRole("Member") && existingReview.UserId != GetCurrentUserId())
+                return Forbid();
+
             try
             {
                 await _reviewService.DeleteAsync(id);
@@ -83,6 +107,11 @@ namespace LibraryManagementSystem_BE.Controllers
             {
                 return NotFound(new { message = ex.Message });
             }
+        }
+
+        private Guid GetCurrentUserId()
+        {
+            return Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         }
     }
 }

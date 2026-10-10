@@ -1,5 +1,6 @@
 using LibraryManagementSystem_BE.DTOs.Categories;
 using LibraryManagementSystem_BE.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LibraryManagementSystem_BE.Controllers
@@ -17,6 +18,7 @@ namespace LibraryManagementSystem_BE.Controllers
 
         // GET: api/Category
         [HttpGet]
+        [AllowAnonymous]
         public async Task<IActionResult> GetAll()
         {
             var categories = await _categoryService.GetAllAsync();
@@ -26,6 +28,7 @@ namespace LibraryManagementSystem_BE.Controllers
 
         // GET: api/Category/{id}
         [HttpGet("{id:guid}")]
+        [AllowAnonymous]
         public async Task<IActionResult> GetById(Guid id)
         {
             var category = await _categoryService.GetByIdAsync(id);
@@ -43,6 +46,7 @@ namespace LibraryManagementSystem_BE.Controllers
 
         // POST: api/Category
         [HttpPost]
+        [Authorize(Roles = "Admin,Librarian")]
         public async Task<IActionResult> Create(
             [FromBody] CategoryCreateDto dto)
         {
@@ -74,6 +78,7 @@ namespace LibraryManagementSystem_BE.Controllers
 
         // PUT: api/Category/{id}
         [HttpPut("{id:guid}")]
+        [Authorize(Roles = "Admin,Librarian")]
         public async Task<IActionResult> Update(
             Guid id,
             [FromBody] CategoryUpdateDto dto)
@@ -113,6 +118,7 @@ namespace LibraryManagementSystem_BE.Controllers
 
         // DELETE: api/Category/{id}
         [HttpDelete("{id:guid}")]
+        [Authorize(Roles = "Admin,Librarian")]
         public async Task<IActionResult> Delete(Guid id)
         {
             try

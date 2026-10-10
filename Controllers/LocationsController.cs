@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using LibraryManagementSystem_BE.DTOs.Locations;
 using LibraryManagementSystem_BE.Services;
 
@@ -8,6 +9,7 @@ namespace LibraryManagementSystem_BE.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize(Roles = "Admin,Librarian")]
     public class LocationsController : ControllerBase
     {
         private readonly ILocationService _locationService;
