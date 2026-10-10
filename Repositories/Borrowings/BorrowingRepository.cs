@@ -1,0 +1,51 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using LibraryManagementSystem_BE.Data;
+using LibraryManagementSystem_BE.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace LibraryManagementSystem_BE.Repositories
+{
+    public class BorrowingRepository : IBorrowingRepository
+    {
+        private readonly ApplicationDbContext _context;
+
+        public BorrowingRepository(ApplicationDbContext context)
+        {
+            _context = context;
+        }
+
+        public async Task<IEnumerable<Borrowing>> GetAllAsync(Guid? userId = null)
+        {
+            var query = _context.Borrowings.Where(b => b.DeletedAt == null);
+            if (userId.HasValue)
+            {
+                query = query.Where(b => b.UserId == userId.Value);
+            }
+            return await query.OrderByDescending(b => b.BorrowDate).AsNoTracking().ToListAsync();
+        }
+
+        public async Task<Borrowing?> GetByIdAsync(Guid id)
+        {
+            return await _context.Borrowings
+                .FirstOrDefaultAsync(b => b.Id == id && b.DeletedAt == null);
+        }
+
+        public async Task AddAsync(Borrowing borrowing)
+        {
+            await _context.Borrowings.AddAsync(borrowing);
+        }
+
+        public async Task UpdateAsync(Borrowing borrowing)
+        {
+            _context.Borrowings.Update(borrowing);
+        }
+
+        public async Task SaveChangesAsync()
+        {
+            await _context.SaveChangesAsync();
+        }
+    }
+}
