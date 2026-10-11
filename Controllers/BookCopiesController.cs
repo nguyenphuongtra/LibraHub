@@ -2,11 +2,13 @@ using System;
 using System.Threading.Tasks;
 using LibraryManagementSystem_BE.DTOs.BookCopies;
 using LibraryManagementSystem_BE.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LibraryManagementSystem_BE.Controllers
 {
     [ApiController]
+    [Authorize]
     [Route("api/[controller]")]
     public class BookCopiesController : ControllerBase
     {
@@ -18,6 +20,7 @@ namespace LibraryManagementSystem_BE.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "Admin,Librarian,Member")]
         public async Task<IActionResult> GetAll([FromQuery] Guid? bookId)
         {
             var result = await _service.GetAllAsync(bookId);
@@ -25,6 +28,7 @@ namespace LibraryManagementSystem_BE.Controllers
         }
 
         [HttpGet("{id:guid}")]
+        [Authorize(Roles = "Admin,Librarian,Member")]
         public async Task<IActionResult> GetById(Guid id)
         {
             var result = await _service.GetByIdAsync(id);
@@ -33,6 +37,7 @@ namespace LibraryManagementSystem_BE.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = "Admin,Librarian")]
         public async Task<IActionResult> Create([FromBody] BookCopyCreateDto dto)
         {
             var result = await _service.CreateAsync(dto);
@@ -40,6 +45,7 @@ namespace LibraryManagementSystem_BE.Controllers
         }
 
         [HttpPut("{id:guid}")]
+        [Authorize(Roles = "Admin,Librarian")]
         public async Task<IActionResult> Update(Guid id, [FromBody] BookCopyUpdateDto dto)
         {
             try
@@ -54,6 +60,7 @@ namespace LibraryManagementSystem_BE.Controllers
         }
 
         [HttpDelete("{id:guid}")]
+        [Authorize(Roles = "Admin,Librarian")]
         public async Task<IActionResult> Delete(Guid id)
         {
             try
