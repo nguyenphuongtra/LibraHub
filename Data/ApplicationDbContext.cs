@@ -23,6 +23,9 @@ namespace LibraryManagementSystem_BE.Data
         public DbSet<BookAuthor> BookAuthors => Set<BookAuthor>();
         public DbSet<Review> Reviews => Set<Review>();
         public DbSet<Reservation> Reservations => Set<Reservation>();
+        public DbSet<BookCopies> BookCopies => Set<BookCopies>();
+        public DbSet<Borrowing> Borrowings => Set<Borrowing>();
+
         public DbSet<ImportDetail> ImportDetails => Set<ImportDetail>();
         public DbSet<Notification> Notifications => Set<Notification>();
 
@@ -140,6 +143,32 @@ namespace LibraryManagementSystem_BE.Data
                 .HasOne(r => r.Book)
                 .WithMany()
                 .HasForeignKey(r => r.BookId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Borrowing config
+            modelBuilder.Entity<Borrowing>()
+                .HasOne(b => b.User)
+                .WithMany()
+                .HasForeignKey(b => b.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+            
+            modelBuilder.Entity<Borrowing>()
+                .HasOne(b => b.Librarian)
+                .WithMany()
+                .HasForeignKey(b => b.LibrarianId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // BookCopies config
+            modelBuilder.Entity<BookCopies>()
+                .HasOne(b => b.Book)
+                .WithMany()
+                .HasForeignKey(b => b.BookId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<BookCopies>()
+                .HasOne(b => b.Location)
+                .WithMany()
+                .HasForeignKey(b => b.LocationId)
                 .OnDelete(DeleteBehavior.Restrict);
             
             modelBuilder.Entity<ImportDetail>()
