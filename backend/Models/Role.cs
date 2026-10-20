@@ -5,7 +5,7 @@ namespace LibraryManagementSystem_BE.Models
     public class Role
     {
         [Key]
-        public Guid Id { get; set; } 
+        public Guid Id { get; set; }
 
         [Required]
         [MaxLength(50)]

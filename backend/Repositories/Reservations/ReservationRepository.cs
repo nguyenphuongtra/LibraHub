@@ -46,7 +46,7 @@ namespace LibraryManagementSystem_BE.Repositories
             var max = await _context.Reservations
                 .Where(r => r.BookId == bookId && r.DeletedAt == null && r.Status == "Waiting")
                 .MaxAsync(r => (int?)r.QueuePosition);
-            
+
             return max ?? 0;
         }
 

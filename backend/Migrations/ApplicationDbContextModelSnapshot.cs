@@ -22,6 +22,49 @@ namespace LibraryManagementSystem_BE.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.AuditLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<Guid>("EntityId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("EntityName")
+                        .IsRequired()
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("IPAddress")
+                        .HasColumnType("varchar(45)");
+
+                    b.Property<string>("NewValue")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("OldValue")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("Timestamp")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Timestamp");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("EntityName", "EntityId", "Timestamp");
+
+                    b.ToTable("AuditLogs");
+                });
+
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.Author", b =>
                 {
                     b.Property<Guid>("Id")
@@ -207,6 +250,9 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.Property<Guid>("LibrarianId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("MembershipId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Note")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -227,6 +273,8 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("LibrarianId");
+
+                    b.HasIndex("MembershipId");
 
                     b.HasIndex("UserId");
 
@@ -280,6 +328,54 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.ToTable("BorrowingDetails");
                 });
 
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.BorrowingPolicy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("BorrowDays")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("EffectiveFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("EffectiveTo")
+                        .HasColumnType("date");
+
+                    b.Property<int>("MaxBooks")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MaxRenewals")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("MembershipId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Status")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MembershipId", "EffectiveFrom", "EffectiveTo");
+
+                    b.ToTable("BorrowingPolicies", t =>
+                        {
+                            t.HasCheckConstraint("CK_BorrowingPolicies_Dates", "[EffectiveTo] IS NULL OR [EffectiveTo] >= [EffectiveFrom]");
+
+                            t.HasCheckConstraint("CK_BorrowingPolicies_Limits", "[MaxBooks] > 0 AND [BorrowDays] > 0 AND [MaxRenewals] >= 0");
+                        });
+                });
+
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.Category", b =>
                 {
                     b.Property<Guid>("Id")
@@ -313,6 +409,100 @@ namespace LibraryManagementSystem_BE.Migrations
                         .IsUnique();
 
                     b.ToTable("Categories");
+                });
+
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.Fine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<Guid>("BorrowingDetailId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FineType")
+                        .IsRequired()
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BorrowingDetailId", "FineType")
+                        .IsUnique()
+                        .HasFilter("[DeletedAt] IS NULL");
+
+                    b.ToTable("Fines", t =>
+                        {
+                            t.HasCheckConstraint("CK_Fines_Amount", "[Amount] > 0");
+                        });
+                });
+
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.FinePolicy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("AmountPerDay")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("EffectiveFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("EffectiveTo")
+                        .HasColumnType("date");
+
+                    b.Property<string>("FineType")
+                        .IsRequired()
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<decimal>("FixedAmount")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<Guid>("MembershipId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Status")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MembershipId", "FineType", "EffectiveFrom", "EffectiveTo");
+
+                    b.ToTable("FinePolicies", t =>
+                        {
+                            t.HasCheckConstraint("CK_FinePolicies_Amounts", "[AmountPerDay] >= 0 AND [FixedAmount] >= 0");
+
+                            t.HasCheckConstraint("CK_FinePolicies_Dates", "[EffectiveTo] IS NULL OR [EffectiveTo] >= [EffectiveFrom]");
+                        });
                 });
 
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.ImportDetail", b =>
@@ -437,6 +627,38 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.ToTable("Locations");
                 });
 
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.Membership", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("Status")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasFilter("[DeletedAt] IS NULL");
+
+                    b.ToTable("Memberships");
+                });
+
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.Notification", b =>
                 {
                     b.Property<Guid>("Id")
@@ -478,6 +700,50 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.HasIndex("UserId", "IsRead");
 
                     b.ToTable("Notifications");
+                });
+
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.Payment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<Guid>("FineId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<DateTime>("PaymentDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PaymentMethod")
+                        .IsRequired()
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("TransactionCode")
+                        .IsRequired()
+                        .HasColumnType("varchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FineId");
+
+                    b.HasIndex("TransactionCode")
+                        .IsUnique();
+
+                    b.ToTable("Payments", t =>
+                        {
+                            t.HasCheckConstraint("CK_Payments_Amount", "[Amount] > 0");
+                        });
                 });
 
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.Publisher", b =>
@@ -761,6 +1027,9 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.Property<int>("Gender")
                         .HasColumnType("int");
 
+                    b.Property<Guid?>("MembershipId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<byte[]>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("varbinary(max)");
@@ -793,12 +1062,24 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
+                    b.HasIndex("MembershipId");
+
                     b.HasIndex("RoleId");
 
                     b.HasIndex("UserCode")
                         .IsUnique();
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.AuditLog", b =>
+                {
+                    b.HasOne("LibraryManagementSystem_BE.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.Book", b =>
@@ -865,6 +1146,11 @@ namespace LibraryManagementSystem_BE.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("LibraryManagementSystem_BE.Models.Membership", "Membership")
+                        .WithMany()
+                        .HasForeignKey("MembershipId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("LibraryManagementSystem_BE.Models.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
@@ -872,6 +1158,8 @@ namespace LibraryManagementSystem_BE.Migrations
                         .IsRequired();
 
                     b.Navigation("Librarian");
+
+                    b.Navigation("Membership");
 
                     b.Navigation("User");
                 });
@@ -900,6 +1188,39 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.Navigation("Borrowing");
 
                     b.Navigation("ReturnedByUser");
+                });
+
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.BorrowingPolicy", b =>
+                {
+                    b.HasOne("LibraryManagementSystem_BE.Models.Membership", "Membership")
+                        .WithMany()
+                        .HasForeignKey("MembershipId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Membership");
+                });
+
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.Fine", b =>
+                {
+                    b.HasOne("LibraryManagementSystem_BE.Models.BorrowingDetail", "BorrowingDetail")
+                        .WithMany()
+                        .HasForeignKey("BorrowingDetailId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("BorrowingDetail");
+                });
+
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.FinePolicy", b =>
+                {
+                    b.HasOne("LibraryManagementSystem_BE.Models.Membership", "Membership")
+                        .WithMany()
+                        .HasForeignKey("MembershipId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Membership");
                 });
 
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.ImportDetail", b =>
@@ -951,6 +1272,17 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.Payment", b =>
+                {
+                    b.HasOne("LibraryManagementSystem_BE.Models.Fine", "Fine")
+                        .WithMany("Payments")
+                        .HasForeignKey("FineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Fine");
+                });
+
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.RefreshToken", b =>
                 {
                     b.HasOne("LibraryManagementSystem_BE.Models.User", "User")
@@ -994,11 +1326,18 @@ namespace LibraryManagementSystem_BE.Migrations
 
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.User", b =>
                 {
+                    b.HasOne("LibraryManagementSystem_BE.Models.Membership", "Membership")
+                        .WithMany()
+                        .HasForeignKey("MembershipId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("LibraryManagementSystem_BE.Models.Role", "Role")
                         .WithMany("Users")
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Membership");
 
                     b.Navigation("Role");
                 });
@@ -1016,6 +1355,11 @@ namespace LibraryManagementSystem_BE.Migrations
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.Borrowing", b =>
                 {
                     b.Navigation("Details");
+                });
+
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.Fine", b =>
+                {
+                    b.Navigation("Payments");
                 });
 
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.Role", b =>

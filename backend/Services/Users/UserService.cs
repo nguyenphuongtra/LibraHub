@@ -92,6 +92,7 @@ namespace LibraryManagementSystem_BE.Services
             {
                 Id = user.Id,
                 RoleId = user.RoleId,
+                MembershipId = user.MembershipId,
                 UserCode = user.UserCode,
                 Email = user.Email,
                 FullName = user.FullName,

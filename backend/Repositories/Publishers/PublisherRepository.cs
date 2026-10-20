@@ -24,7 +24,7 @@ namespace LibraryManagementSystem_BE.Repositories
 
             if (!string.IsNullOrWhiteSpace(keyword))
             {
-                query = query.Where(p => p.Name.Contains(keyword) || 
+                query = query.Where(p => p.Name.Contains(keyword) ||
                                          (p.Email != null && p.Email.Contains(keyword)) ||
                                          (p.Phone != null && p.Phone.Contains(keyword)));
             }

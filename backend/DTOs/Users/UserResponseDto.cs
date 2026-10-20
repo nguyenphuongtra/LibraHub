@@ -5,6 +5,7 @@ namespace LibraryManagementSystem_BE.DTOs.Users
 {
     public class UserResponseDto
     {
+        public Guid? MembershipId { get; set; }
         public Guid Id { get; set; }
 
         public Guid RoleId { get; set; }
