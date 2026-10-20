@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace LibraryManagementSystem_BE.Controllers
 {
     [ApiController]
+    [BorrowingErrors]
     [Authorize]
     [Route("api/[controller]")]
     public class BookCopiesController : ControllerBase
@@ -53,7 +54,7 @@ namespace LibraryManagementSystem_BE.Controllers
                 var result = await _service.UpdateAsync(id, dto);
                 return Ok(new { message = "Book copy updated successfully", data = result });
             }
-            catch (Exception ex)
+            catch (KeyNotFoundException ex)
             {
                 return NotFound(new { message = ex.Message });
             }
@@ -68,7 +69,7 @@ namespace LibraryManagementSystem_BE.Controllers
                 await _service.DeleteAsync(id);
                 return Ok(new { message = "Book copy deleted successfully" });
             }
-            catch (Exception ex)
+            catch (KeyNotFoundException ex)
             {
                 return NotFound(new { message = ex.Message });
             }

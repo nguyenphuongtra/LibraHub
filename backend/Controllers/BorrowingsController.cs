@@ -1,90 +1,89 @@
-using System;
 using System.Security.Claims;
-using System.Threading.Tasks;
 using LibraryManagementSystem_BE.DTOs.Borrowings;
 using LibraryManagementSystem_BE.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 
-namespace LibraryManagementSystem_BE.Controllers
+namespace LibraryManagementSystem_BE.Controllers;
+
+[ApiController]
+[Authorize(Roles = "Admin,Librarian,Member")]
+[Route("api/[controller]")]
+[BorrowingErrors]
+public class BorrowingsController : ControllerBase
 {
-    [ApiController]
-    [Authorize]
-    [Route("api/[controller]")]
-    public class BorrowingsController : ControllerBase
+    private readonly IBorrowingService _service;
+    public BorrowingsController(IBorrowingService service) => _service = service;
+
+    [HttpGet]
+    public async Task<IActionResult> GetAll([FromQuery] Guid? userId)
     {
-        private readonly IBorrowingService _service;
+        if (User.IsInRole("Member")) userId = CurrentUserId();
+        return Ok(await _service.GetAllAsync(userId));
+    }
 
-        public BorrowingsController(IBorrowingService service)
+    [HttpGet("{id:guid}")]
+    public async Task<IActionResult> GetById(Guid id)
+    {
+        var result = await _service.GetByIdAsync(id);
+        if (result == null) return NotFound(new { message = "Borrowing record not found." });
+        if (User.IsInRole("Member") && result.UserId != CurrentUserId()) return Forbid();
+        return Ok(result);
+    }
+
+    [HttpPost]
+    [Authorize(Roles = "Admin,Librarian")]
+    public async Task<IActionResult> Create(BorrowingCreateDto dto)
+    {
+        dto.LibrarianId = CurrentUserId();
+        var result = await _service.CreateAsync(dto);
+        return CreatedAtAction(nameof(GetById), new { id = result.Id }, new { data = result });
+    }
+
+    [HttpPost("{id:guid}/copies/{bookCopyId:guid}/return")]
+    [Authorize(Roles = "Admin,Librarian")]
+    public async Task<IActionResult> Return(Guid id, Guid bookCopyId, BorrowingReturnDto dto) =>
+        Ok(new { data = await _service.ReturnAsync(id, bookCopyId, CurrentUserId(), dto) });
+
+    [HttpPut("{id:guid}")]
+    [Authorize(Roles = "Admin,Librarian")]
+    public async Task<IActionResult> Update(Guid id, BorrowingUpdateDto dto) =>
+        Ok(new { data = await _service.UpdateAsync(id, dto) });
+
+    [HttpDelete("{id:guid}")]
+    [Authorize(Roles = "Admin,Librarian")]
+    public async Task<IActionResult> Delete(Guid id)
+    {
+        await _service.DeleteAsync(id);
+        return NoContent();
+    }
+
+    private Guid CurrentUserId() => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+}
+
+// Map expected failures without exposing database details to clients.
+public sealed class BorrowingErrorsAttribute : ExceptionFilterAttribute
+{
+    public override void OnException(ExceptionContext context)
+    {
+        var exception = context.Exception;
+        var sql = exception as SqlException ?? exception.InnerException as SqlException;
+        var status = exception switch
         {
-            _service = service;
-        }
-
-        [HttpGet]
-        [Authorize(Roles = "Admin,Librarian,Member")]
-        public async Task<IActionResult> GetAll([FromQuery] Guid? userId)
-        {
-            if (User.IsInRole("Member"))
-                userId = GetCurrentUserId();
-
-            var result = await _service.GetAllAsync(userId);
-            return Ok(result);
-        }
-
-        [HttpGet("{id:guid}")]
-        [Authorize(Roles = "Admin,Librarian,Member")]
-        public async Task<IActionResult> GetById(Guid id)
-        {
-            var result = await _service.GetByIdAsync(id);
-            if (result == null) return NotFound(new { message = "Borrowing record not found" });
-
-            if (User.IsInRole("Member") && result.UserId != GetCurrentUserId())
-                return Forbid();
-
-            return Ok(result);
-        }
-
-        [HttpPost]
-        [Authorize(Roles = "Admin,Librarian")]
-        public async Task<IActionResult> Create([FromBody] BorrowingCreateDto dto)
-        {
-            var result = await _service.CreateAsync(dto);
-            return CreatedAtAction(nameof(GetById), new { id = result.Id }, new { message = "Borrowing record created successfully", data = result });
-        }
-
-        [HttpPut("{id:guid}")]
-        [Authorize(Roles = "Admin,Librarian")]
-        public async Task<IActionResult> Update(Guid id, [FromBody] BorrowingUpdateDto dto)
-        {
-            try
-            {
-                var result = await _service.UpdateAsync(id, dto);
-                return Ok(new { message = "Borrowing record updated successfully", data = result });
-            }
-            catch (Exception ex)
-            {
-                return NotFound(new { message = ex.Message });
-            }
-        }
-
-        [HttpDelete("{id:guid}")]
-        [Authorize(Roles = "Admin,Librarian")]
-        public async Task<IActionResult> Delete(Guid id)
-        {
-            try
-            {
-                await _service.DeleteAsync(id);
-                return Ok(new { message = "Borrowing record deleted successfully" });
-            }
-            catch (Exception ex)
-            {
-                return NotFound(new { message = ex.Message });
-            }
-        }
-
-        private Guid GetCurrentUserId()
-        {
-            return Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        }
+            KeyNotFoundException => 404,
+            ArgumentException => 400,
+            InvalidOperationException => 409,
+            DbUpdateConcurrencyException => 409,
+            _ when sql?.Number is 1205 or 2601 or 2627 => 409,
+            _ => 0
+        };
+        if (status == 0) return;
+        var message = exception is DbUpdateException || sql != null
+            ? "Data changed concurrently. Reload and retry the operation." : exception.Message;
+        context.Result = new ObjectResult(new { message }) { StatusCode = status };
+        context.ExceptionHandled = true;
     }
 }

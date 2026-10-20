@@ -164,6 +164,12 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.Property<decimal?>("Price")
                         .HasColumnType("decimal(10,2)");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.Property<string>("Status")
                         .HasMaxLength(20)
                         .HasColumnType("varchar(20)");
@@ -225,6 +231,53 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("Borrowings");
+                });
+
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.BorrowingDetail", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BookCopyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BorrowingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ConditionOnBorrow")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("ConditionOnReturn")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("ReturnDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReturnNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid?>("ReturnedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookCopyId")
+                        .IsUnique()
+                        .HasFilter("[ReturnDate] IS NULL");
+
+                    b.HasIndex("ReturnedBy");
+
+                    b.HasIndex("BorrowingId", "BookCopyId")
+                        .IsUnique();
+
+                    b.ToTable("BorrowingDetails");
                 });
 
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.Category", b =>
@@ -823,6 +876,32 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.BorrowingDetail", b =>
+                {
+                    b.HasOne("LibraryManagementSystem_BE.Models.BookCopies", "BookCopy")
+                        .WithMany()
+                        .HasForeignKey("BookCopyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LibraryManagementSystem_BE.Models.Borrowing", "Borrowing")
+                        .WithMany("Details")
+                        .HasForeignKey("BorrowingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LibraryManagementSystem_BE.Models.User", "ReturnedByUser")
+                        .WithMany()
+                        .HasForeignKey("ReturnedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("BookCopy");
+
+                    b.Navigation("Borrowing");
+
+                    b.Navigation("ReturnedByUser");
+                });
+
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.ImportDetail", b =>
                 {
                     b.HasOne("LibraryManagementSystem_BE.Models.Book", "Book")
@@ -932,6 +1011,11 @@ namespace LibraryManagementSystem_BE.Migrations
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.Book", b =>
                 {
                     b.Navigation("BookAuthors");
+                });
+
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.Borrowing", b =>
+                {
+                    b.Navigation("Details");
                 });
 
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.Role", b =>

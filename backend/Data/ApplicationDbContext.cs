@@ -29,9 +29,21 @@ namespace LibraryManagementSystem_BE.Data
         public DbSet<ImportDetail> ImportDetails => Set<ImportDetail>();
         public DbSet<Notification> Notifications => Set<Notification>();
 
+        public DbSet<BorrowingDetail> BorrowingDetails => Set<BorrowingDetail>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+            modelBuilder.Entity<BorrowingDetail>().HasOne(d => d.Borrowing)
+                .WithMany(b => b.Details).HasForeignKey(d => d.BorrowingId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<BorrowingDetail>().HasOne(d => d.BookCopy)
+                .WithMany().HasForeignKey(d => d.BookCopyId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<BorrowingDetail>().HasOne(d => d.ReturnedByUser)
+                .WithMany().HasForeignKey(d => d.ReturnedBy).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<BorrowingDetail>().HasIndex(d => d.BookCopyId)
+                .IsUnique().HasFilter("[ReturnDate] IS NULL");
+            modelBuilder.Entity<BorrowingDetail>().HasIndex(d => new { d.BorrowingId, d.BookCopyId }).IsUnique();
+
 
             modelBuilder.Entity<Author>()
                 .HasIndex(a => a.Name);

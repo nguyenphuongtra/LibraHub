@@ -38,6 +38,9 @@ namespace LibraryManagementSystem_BE.Models
         public DateTime? UpdatedAt { get; set; }
         public DateTime? DeletedAt { get; set; }
 
+        [Timestamp]
+        public byte[] RowVersion { get; set; } = Array.Empty<byte>();
+
         // Navigation properties
         [ForeignKey(nameof(BookId))]
         public Book? Book { get; set; }

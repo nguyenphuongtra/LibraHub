@@ -19,7 +19,7 @@ namespace LibraryManagementSystem_BE.Repositories
 
         public async Task<IEnumerable<Borrowing>> GetAllAsync(Guid? userId = null)
         {
-            var query = _context.Borrowings.Where(b => b.DeletedAt == null);
+            var query = _context.Borrowings.Include(b => b.Details).ThenInclude(d => d.BookCopy).Where(b => b.DeletedAt == null);
             if (userId.HasValue)
             {
                 query = query.Where(b => b.UserId == userId.Value);
@@ -29,7 +29,7 @@ namespace LibraryManagementSystem_BE.Repositories
 
         public async Task<Borrowing?> GetByIdAsync(Guid id)
         {
-            return await _context.Borrowings
+            return await _context.Borrowings.Include(b => b.Details).ThenInclude(d => d.BookCopy)
                 .FirstOrDefaultAsync(b => b.Id == id && b.DeletedAt == null);
         }
 
