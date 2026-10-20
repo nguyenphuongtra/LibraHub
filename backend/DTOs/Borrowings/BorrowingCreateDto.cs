@@ -11,6 +11,10 @@ namespace LibraryManagementSystem_BE.DTOs.Borrowings
         [Required]
         public Guid LibrarianId { get; set; }
         
+        [Required, MinLength(1)]
+        public List<Guid> BookCopyIds { get; set; } = new();
+
+        [Required]
         public DateOnly? DueDate { get; set; }
         
         [MaxLength(500)]

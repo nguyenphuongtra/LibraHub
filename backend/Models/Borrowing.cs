@@ -33,6 +33,8 @@ namespace LibraryManagementSystem_BE.Models
         public DateTime? UpdatedAt { get; set; }
         public DateTime? DeletedAt { get; set; }
 
+        public ICollection<BorrowingDetail> Details { get; set; } = new List<BorrowingDetail>();
+
         // Navigation properties
         [ForeignKey(nameof(UserId))]
         public User? User { get; set; }

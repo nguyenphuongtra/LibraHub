@@ -1,0 +1,21 @@
+# .NET build
+bin/
+obj/
+**/bin/
+**/obj/
+
+# IDE
+.vs/
+.vscode/
+
+# User-specific files
+*.user
+*.suo
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log

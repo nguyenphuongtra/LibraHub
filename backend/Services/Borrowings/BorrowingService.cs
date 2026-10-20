@@ -1,100 +1,142 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+using System.Data;
+using LibraryManagementSystem_BE.Data;
 using LibraryManagementSystem_BE.DTOs.Borrowings;
 using LibraryManagementSystem_BE.Models;
 using LibraryManagementSystem_BE.Repositories;
+using Microsoft.EntityFrameworkCore;
 
-namespace LibraryManagementSystem_BE.Services
+namespace LibraryManagementSystem_BE.Services;
+
+public class BorrowingService : IBorrowingService
 {
-    public class BorrowingService : IBorrowingService
+    private readonly IBorrowingRepository _repository;
+    private readonly ApplicationDbContext _context;
+    public BorrowingService(IBorrowingRepository repository, ApplicationDbContext context)
     {
-        private readonly IBorrowingRepository _repository;
-
-        public BorrowingService(IBorrowingRepository repository)
-        {
-            _repository = repository;
-        }
-
-        public async Task<IEnumerable<BorrowingResponseDto>> GetAllAsync(Guid? userId = null)
-        {
-            var entities = await _repository.GetAllAsync(userId);
-            return entities.Select(MapToResponseDto);
-        }
-
-        public async Task<BorrowingResponseDto?> GetByIdAsync(Guid id)
-        {
-            var entity = await _repository.GetByIdAsync(id);
-            if (entity == null) return null;
-            return MapToResponseDto(entity);
-        }
-
-        public async Task<BorrowingResponseDto> CreateAsync(BorrowingCreateDto dto)
-        {
-            var entity = new Borrowing
-            {
-                Id = Guid.NewGuid(),
-                UserId = dto.UserId,
-                LibrarianId = dto.LibrarianId,
-                BorrowDate = DateTime.UtcNow,
-                DueDate = dto.DueDate,
-                Status = "Borrowed",
-                Note = dto.Note?.Trim(),
-                CreatedAt = DateTime.UtcNow
-            };
-
-            await _repository.AddAsync(entity);
-            await _repository.SaveChangesAsync();
-
-            return MapToResponseDto(entity);
-        }
-
-        public async Task<BorrowingResponseDto> UpdateAsync(Guid id, BorrowingUpdateDto dto)
-        {
-            var entity = await _repository.GetByIdAsync(id);
-            if (entity == null)
-                throw new KeyNotFoundException("Borrowing record not found.");
-
-            if (dto.DueDate.HasValue) entity.DueDate = dto.DueDate.Value;
-            if (dto.ReturnDate.HasValue) entity.ReturnDate = dto.ReturnDate.Value;
-            if (dto.Status != null) entity.Status = dto.Status.Trim();
-            if (dto.Note != null) entity.Note = dto.Note.Trim();
-
-            entity.UpdatedAt = DateTime.UtcNow;
-
-            await _repository.UpdateAsync(entity);
-            await _repository.SaveChangesAsync();
-
-            return MapToResponseDto(entity);
-        }
-
-        public async Task DeleteAsync(Guid id)
-        {
-            var entity = await _repository.GetByIdAsync(id);
-            if (entity == null)
-                throw new KeyNotFoundException("Borrowing record not found.");
-
-            entity.DeletedAt = DateTime.UtcNow;
-            await _repository.UpdateAsync(entity);
-            await _repository.SaveChangesAsync();
-        }
-
-        private static BorrowingResponseDto MapToResponseDto(Borrowing b)
-        {
-            return new BorrowingResponseDto
-            {
-                Id = b.Id,
-                UserId = b.UserId,
-                LibrarianId = b.LibrarianId,
-                BorrowDate = b.BorrowDate,
-                DueDate = b.DueDate,
-                ReturnDate = b.ReturnDate,
-                Status = b.Status,
-                Note = b.Note,
-                CreatedAt = b.CreatedAt,
-                UpdatedAt = b.UpdatedAt
-            };
-        }
+        _repository = repository;
+        _context = context;
     }
+
+    public async Task<IEnumerable<BorrowingResponseDto>> GetAllAsync(Guid? userId = null) =>
+        (await _repository.GetAllAsync(userId)).Select(Map);
+
+    public async Task<BorrowingResponseDto?> GetByIdAsync(Guid id)
+    {
+        var entity = await _repository.GetByIdAsync(id);
+        return entity == null ? null : Map(entity);
+    }
+
+    private async Task ValidateLibrarian(Guid id)
+    {
+        if (!await _context.Users.AnyAsync(u => u.Id == id && u.DeletedAt == null &&
+            u.Status == UserStatus.Active && u.Role != null && u.Role.DeletedAt == null &&
+            (u.Role.Name == "Admin" || u.Role.Name == "Librarian")))
+            throw new ArgumentException("An active librarian or administrator is required.");
+    }
+
+    public async Task<BorrowingResponseDto> CreateAsync(BorrowingCreateDto dto)
+    {
+        if (dto.BookCopyIds == null || dto.BookCopyIds.Count == 0 || dto.BookCopyIds.Contains(Guid.Empty) ||
+            dto.BookCopyIds.Distinct().Count() != dto.BookCopyIds.Count)
+            throw new ArgumentException("Provide a non-empty list of distinct book copy IDs.");
+        if (!dto.DueDate.HasValue || dto.DueDate.Value < DateOnly.FromDateTime(DateTime.UtcNow))
+            throw new ArgumentException("Due date is required and cannot be in the past.");
+
+        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        await ValidateLibrarian(dto.LibrarianId);
+        if (!await _context.Users.AnyAsync(u => u.Id == dto.UserId && u.DeletedAt == null && u.Status == UserStatus.Active))
+            throw new ArgumentException("Borrower does not exist or is inactive.");
+        var copies = await _context.BookCopies.Where(c => dto.BookCopyIds.Contains(c.Id))
+            .Include(c => c.Book).OrderBy(c => c.Id).ToListAsync();
+        if (copies.Count != dto.BookCopyIds.Count)
+            throw new KeyNotFoundException("One or more book copies were not found.");
+        if (copies.Any(c => c.DeletedAt != null || c.Status != "Available" || c.Condition == "Damaged" ||
+            c.Book == null || c.Book.DeletedAt != null || c.Book.Status != "Active") ||
+            await _context.BorrowingDetails.AnyAsync(d => dto.BookCopyIds.Contains(d.BookCopyId) && d.ReturnDate == null))
+            throw new InvalidOperationException("One or more book copies are unavailable.");
+
+        var now = DateTime.UtcNow;
+        var borrowing = new Borrowing
+        {
+            Id = Guid.NewGuid(), UserId = dto.UserId, LibrarianId = dto.LibrarianId,
+            BorrowDate = now, DueDate = dto.DueDate, Status = "Borrowed", Note = dto.Note?.Trim(), CreatedAt = now
+        };
+        foreach (var copy in copies)
+        {
+            borrowing.Details.Add(new BorrowingDetail
+            {
+                Id = Guid.NewGuid(), BookCopyId = copy.Id, BookCopy = copy,
+                DueDate = dto.DueDate.Value, ConditionOnBorrow = copy.Condition
+            });
+            copy.Status = "Borrowed";
+            copy.UpdatedAt = now;
+        }
+        _context.Borrowings.Add(borrowing);
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return Map(borrowing);
+    }
+
+    public async Task<BorrowingResponseDto> ReturnAsync(Guid id, Guid bookCopyId, Guid librarianId, BorrowingReturnDto dto)
+    {
+        if (dto.Condition is not ("New" or "Good" or "Worn" or "Damaged"))
+            throw new ArgumentException("Invalid return condition.");
+        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        await ValidateLibrarian(librarianId);
+        var borrowing = await _repository.GetByIdAsync(id) ?? throw new KeyNotFoundException("Borrowing record not found.");
+        var detail = borrowing.Details.SingleOrDefault(d => d.BookCopyId == bookCopyId)
+            ?? throw new KeyNotFoundException("Book copy does not belong to this borrowing.");
+        if (detail.ReturnDate != null)
+            throw new InvalidOperationException("This book copy has already been returned.");
+        if (detail.BookCopy.DeletedAt != null || detail.BookCopy.Status != "Borrowed")
+            throw new InvalidOperationException("Book copy state is inconsistent; reconcile it before returning.");
+        var now = DateTime.UtcNow;
+        detail.ReturnDate = now;
+        detail.ReturnedBy = librarianId;
+        detail.ConditionOnReturn = dto.Condition;
+        detail.ReturnNote = dto.Note?.Trim();
+        detail.BookCopy.Condition = dto.Condition;
+        detail.BookCopy.Status = dto.Condition == "Damaged" ? "Damaged" : "Available";
+        detail.BookCopy.UpdatedAt = now;
+        borrowing.Status = borrowing.Details.All(d => d.ReturnDate != null) ? "Returned" : "PartiallyReturned";
+        borrowing.ReturnDate = borrowing.Status == "Returned" ? now : null;
+        borrowing.UpdatedAt = now;
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return Map(borrowing);
+    }
+
+    public async Task<BorrowingResponseDto> UpdateAsync(Guid id, BorrowingUpdateDto dto)
+    {
+        var borrowing = await _repository.GetByIdAsync(id) ?? throw new KeyNotFoundException("Borrowing record not found.");
+        if (dto.Status != null || dto.ReturnDate.HasValue || dto.DueDate.HasValue)
+            throw new ArgumentException("Only notes can be edited. Use the return endpoint to return copies; renewal is not supported by this endpoint.");
+        if (dto.Note != null) borrowing.Note = dto.Note.Trim();
+        borrowing.UpdatedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+        return Map(borrowing);
+    }
+
+    public async Task DeleteAsync(Guid id)
+    {
+        var borrowing = await _repository.GetByIdAsync(id) ?? throw new KeyNotFoundException("Borrowing record not found.");
+        if (borrowing.Details.Count != 0)
+            throw new InvalidOperationException("Borrowings with book copy history cannot be deleted.");
+        // Legacy records without details cannot represent a managed checkout.
+        borrowing.DeletedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+    }
+
+    private static BorrowingResponseDto Map(Borrowing b) => new()
+    {
+        Id = b.Id, UserId = b.UserId, LibrarianId = b.LibrarianId, BorrowDate = b.BorrowDate,
+        DueDate = b.DueDate, ReturnDate = b.ReturnDate, Status = b.Status, Note = b.Note,
+        CreatedAt = b.CreatedAt, UpdatedAt = b.UpdatedAt,
+        Details = b.Details.Select(d => new BorrowingDetailResponseDto
+        {
+            Id = d.Id, BookCopyId = d.BookCopyId, BookId = d.BookCopy.BookId, CopyCode = d.BookCopy.CopyCode,
+            DueDate = d.DueDate, ReturnDate = d.ReturnDate, ReturnedBy = d.ReturnedBy,
+            ConditionOnBorrow = d.ConditionOnBorrow, ConditionOnReturn = d.ConditionOnReturn, ReturnNote = d.ReturnNote
+        }).ToList()
+    };
 }

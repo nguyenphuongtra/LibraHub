@@ -1,4 +1,6 @@
 using System;
+using LibraryManagementSystem_BE.Data;
+using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -11,10 +13,12 @@ namespace LibraryManagementSystem_BE.Services
     public class BookCopiesService : IBookCopiesService
     {
         private readonly IBookCopiesRepository _repository;
+        private readonly ApplicationDbContext _context;
 
-        public BookCopiesService(IBookCopiesRepository repository)
+        public BookCopiesService(IBookCopiesRepository repository, ApplicationDbContext context)
         {
             _repository = repository;
+            _context = context;
         }
 
         public async Task<IEnumerable<BookCopyResponseDto>> GetAllAsync(Guid? bookId = null)
@@ -32,6 +36,8 @@ namespace LibraryManagementSystem_BE.Services
 
         public async Task<BookCopyResponseDto> CreateAsync(BookCopyCreateDto dto)
         {
+            if (string.Equals(dto.Status?.Trim(), "Borrowed", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Use the borrowing endpoint to check out copies.");
             var entity = new BookCopies
             {
                 Id = Guid.NewGuid(),
@@ -58,6 +64,10 @@ namespace LibraryManagementSystem_BE.Services
             if (entity == null)
                 throw new KeyNotFoundException("Book copy not found.");
 
+            if (entity.Status == "Borrowed" || await _context.BorrowingDetails.AnyAsync(d => d.BookCopyId == id && d.ReturnDate == null))
+                throw new InvalidOperationException("Return this copy before editing it.");
+            if (string.Equals(dto.Status?.Trim(), "Borrowed", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Use the borrowing endpoint to check out copies.");
             if (dto.CopyCode != null) entity.CopyCode = dto.CopyCode.Trim();
             if (dto.LocationId.HasValue) entity.LocationId = dto.LocationId.Value;
             if (dto.Status != null) entity.Status = dto.Status.Trim();
@@ -78,6 +88,8 @@ namespace LibraryManagementSystem_BE.Services
             if (entity == null)
                 throw new KeyNotFoundException("Book copy not found.");
 
+            if (entity.Status == "Borrowed" || await _context.BorrowingDetails.AnyAsync(d => d.BookCopyId == id && d.ReturnDate == null))
+                throw new InvalidOperationException("Cannot delete a borrowed copy.");
             entity.DeletedAt = DateTime.UtcNow;
             await _repository.UpdateAsync(entity);
             await _repository.SaveChangesAsync();
