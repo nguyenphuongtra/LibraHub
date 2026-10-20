@@ -1,4 +1,5 @@
 using System.Data;
+using LibraryManagementSystem_BE.Services.Finance;
 using LibraryManagementSystem_BE.Data;
 using LibraryManagementSystem_BE.DTOs.Borrowings;
 using LibraryManagementSystem_BE.Models;
@@ -11,10 +12,14 @@ public class BorrowingService : IBorrowingService
 {
     private readonly IBorrowingRepository _repository;
     private readonly ApplicationDbContext _context;
-    public BorrowingService(IBorrowingRepository repository, ApplicationDbContext context)
+    private readonly PolicyService _policyService;
+    private readonly FinanceService _financeService;
+    public BorrowingService(IBorrowingRepository repository, ApplicationDbContext context, PolicyService policyService, FinanceService financeService)
     {
         _repository = repository;
         _context = context;
+        _policyService = policyService;
+        _financeService = financeService;
     }
 
     public async Task<IEnumerable<BorrowingResponseDto>> GetAllAsync(Guid? userId = null) =>
@@ -39,13 +44,12 @@ public class BorrowingService : IBorrowingService
         if (dto.BookCopyIds == null || dto.BookCopyIds.Count == 0 || dto.BookCopyIds.Contains(Guid.Empty) ||
             dto.BookCopyIds.Distinct().Count() != dto.BookCopyIds.Count)
             throw new ArgumentException("Provide a non-empty list of distinct book copy IDs.");
-        if (!dto.DueDate.HasValue || dto.DueDate.Value < DateOnly.FromDateTime(DateTime.UtcNow))
-            throw new ArgumentException("Due date is required and cannot be in the past.");
 
         await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         await ValidateLibrarian(dto.LibrarianId);
         if (!await _context.Users.AnyAsync(u => u.Id == dto.UserId && u.DeletedAt == null && u.Status == UserStatus.Active))
             throw new ArgumentException("Borrower does not exist or is inactive.");
+        var (membershipId, dueDate) = await _policyService.CheckBorrowing(dto.UserId, dto.BookCopyIds.Count, dto.DueDate);
         var copies = await _context.BookCopies.Where(c => dto.BookCopyIds.Contains(c.Id))
             .Include(c => c.Book).OrderBy(c => c.Id).ToListAsync();
         if (copies.Count != dto.BookCopyIds.Count)
@@ -58,15 +62,25 @@ public class BorrowingService : IBorrowingService
         var now = DateTime.UtcNow;
         var borrowing = new Borrowing
         {
-            Id = Guid.NewGuid(), UserId = dto.UserId, LibrarianId = dto.LibrarianId,
-            BorrowDate = now, DueDate = dto.DueDate, Status = "Borrowed", Note = dto.Note?.Trim(), CreatedAt = now
+            Id = Guid.NewGuid(),
+            UserId = dto.UserId,
+            LibrarianId = dto.LibrarianId,
+            BorrowDate = now,
+            MembershipId = membershipId,
+            DueDate = dueDate,
+            Status = "Borrowed",
+            Note = dto.Note?.Trim(),
+            CreatedAt = now
         };
         foreach (var copy in copies)
         {
             borrowing.Details.Add(new BorrowingDetail
             {
-                Id = Guid.NewGuid(), BookCopyId = copy.Id, BookCopy = copy,
-                DueDate = dto.DueDate.Value, ConditionOnBorrow = copy.Condition
+                Id = Guid.NewGuid(),
+                BookCopyId = copy.Id,
+                BookCopy = copy,
+                DueDate = dueDate,
+                ConditionOnBorrow = copy.Condition
             });
             copy.Status = "Borrowed";
             copy.UpdatedAt = now;
@@ -79,7 +93,7 @@ public class BorrowingService : IBorrowingService
 
     public async Task<BorrowingResponseDto> ReturnAsync(Guid id, Guid bookCopyId, Guid librarianId, BorrowingReturnDto dto)
     {
-        if (dto.Condition is not ("New" or "Good" or "Worn" or "Damaged"))
+        if (dto.Condition is not ("New" or "Good" or "Worn" or "Damaged" or "Lost"))
             throw new ArgumentException("Invalid return condition.");
         await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         await ValidateLibrarian(librarianId);
@@ -96,8 +110,10 @@ public class BorrowingService : IBorrowingService
         detail.ConditionOnReturn = dto.Condition;
         detail.ReturnNote = dto.Note?.Trim();
         detail.BookCopy.Condition = dto.Condition;
-        detail.BookCopy.Status = dto.Condition == "Damaged" ? "Damaged" : "Available";
+        detail.BookCopy.Status = dto.Condition is "Damaged" or "Lost" ? dto.Condition : "Available";
         detail.BookCopy.UpdatedAt = now;
+        var membershipId = borrowing.MembershipId ?? await _context.Users.Where(x => x.Id == borrowing.UserId).Select(x => x.MembershipId).SingleAsync();
+        await _financeService.AssessReturn(detail, membershipId, now);
         borrowing.Status = borrowing.Details.All(d => d.ReturnDate != null) ? "Returned" : "PartiallyReturned";
         borrowing.ReturnDate = borrowing.Status == "Returned" ? now : null;
         borrowing.UpdatedAt = now;
@@ -129,14 +145,29 @@ public class BorrowingService : IBorrowingService
 
     private static BorrowingResponseDto Map(Borrowing b) => new()
     {
-        Id = b.Id, UserId = b.UserId, LibrarianId = b.LibrarianId, BorrowDate = b.BorrowDate,
-        DueDate = b.DueDate, ReturnDate = b.ReturnDate, Status = b.Status, Note = b.Note,
-        CreatedAt = b.CreatedAt, UpdatedAt = b.UpdatedAt,
+        Id = b.Id,
+        MembershipId = b.MembershipId,
+        UserId = b.UserId,
+        LibrarianId = b.LibrarianId,
+        BorrowDate = b.BorrowDate,
+        DueDate = b.DueDate,
+        ReturnDate = b.ReturnDate,
+        Status = b.Status,
+        Note = b.Note,
+        CreatedAt = b.CreatedAt,
+        UpdatedAt = b.UpdatedAt,
         Details = b.Details.Select(d => new BorrowingDetailResponseDto
         {
-            Id = d.Id, BookCopyId = d.BookCopyId, BookId = d.BookCopy.BookId, CopyCode = d.BookCopy.CopyCode,
-            DueDate = d.DueDate, ReturnDate = d.ReturnDate, ReturnedBy = d.ReturnedBy,
-            ConditionOnBorrow = d.ConditionOnBorrow, ConditionOnReturn = d.ConditionOnReturn, ReturnNote = d.ReturnNote
+            Id = d.Id,
+            BookCopyId = d.BookCopyId,
+            BookId = d.BookCopy.BookId,
+            CopyCode = d.BookCopy.CopyCode,
+            DueDate = d.DueDate,
+            ReturnDate = d.ReturnDate,
+            ReturnedBy = d.ReturnedBy,
+            ConditionOnBorrow = d.ConditionOnBorrow,
+            ConditionOnReturn = d.ConditionOnReturn,
+            ReturnNote = d.ReturnNote
         }).ToList()
     };
 }

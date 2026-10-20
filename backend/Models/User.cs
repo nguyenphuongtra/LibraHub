@@ -24,10 +24,13 @@ namespace LibraryManagementSystem_BE.Models
     public class User
     {
         [Key]
-        public Guid Id { get; set; } 
+        public Guid Id { get; set; }
 
         [Required]
-        public Guid RoleId { get; set; } 
+        public Guid RoleId { get; set; }
+
+        public Guid? MembershipId { get; set; }
+        public Membership? Membership { get; set; }
 
         [Required]
         [MaxLength(30)]
@@ -38,10 +41,10 @@ namespace LibraryManagementSystem_BE.Models
         [EmailAddress]
         public string Email { get; set; } = string.Empty;
 
-        [Required] 
+        [Required]
         public byte[] PasswordHash { get; set; } = Array.Empty<byte>();
-        
-        [Required] 
+
+        [Required]
         public byte[] PasswordSalt { get; set; } = Array.Empty<byte>();
 
         [Required]
@@ -51,7 +54,7 @@ namespace LibraryManagementSystem_BE.Models
         [MaxLength(20)]
         public string? PhoneNumber { get; set; }
 
-        public DateOnly? DateOfBirth { get; set; } 
+        public DateOnly? DateOfBirth { get; set; }
 
         public Gender Gender { get; set; } = Gender.Unknown;
 
@@ -68,12 +71,12 @@ namespace LibraryManagementSystem_BE.Models
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         public DateTime? UpdatedAt { get; set; }
-        
+
         public DateTime? DeletedAt { get; set; }
 
         [ForeignKey(nameof(RoleId))]
         public Role? Role { get; set; }
 
-        
+
     }
 }

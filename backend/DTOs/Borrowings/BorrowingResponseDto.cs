@@ -5,6 +5,7 @@ namespace LibraryManagementSystem_BE.DTOs.Borrowings
     public class BorrowingResponseDto
     {
         public List<BorrowingDetailResponseDto> Details { get; set; } = new();
+        public Guid? MembershipId { get; set; }
         public Guid Id { get; set; }
         public Guid UserId { get; set; }
         public Guid LibrarianId { get; set; }

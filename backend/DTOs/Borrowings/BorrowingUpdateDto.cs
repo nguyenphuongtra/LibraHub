@@ -7,10 +7,10 @@ namespace LibraryManagementSystem_BE.DTOs.Borrowings
     {
         public DateOnly? DueDate { get; set; }
         public DateTime? ReturnDate { get; set; }
-        
+
         [MaxLength(20)]
         public string? Status { get; set; }
-        
+
         [MaxLength(500)]
         public string? Note { get; set; }
     }

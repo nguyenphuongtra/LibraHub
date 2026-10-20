@@ -10,19 +10,19 @@ namespace LibraryManagementSystem_BE.DTOs.Books
         [Required, MaxLength(255)]
         public string Title { get; set; } = string.Empty;
         public string? Description { get; set; }
-        [Range(1, 9999)] 
+        [Range(1, 9999)]
         public short PublicationYear { get; set; }
-        [MaxLength(50)] 
+        [MaxLength(50)]
         public string? Language { get; set; }
-        [Range(1, int.MaxValue)] 
+        [Range(1, int.MaxValue)]
         public int PageCount { get; set; }
-        [Required] 
+        [Required]
         public Guid CategoryId { get; set; }
-        [Required] 
+        [Required]
         public Guid PublisherId { get; set; }
-        [MaxLength(500), Url] 
+        [MaxLength(500), Url]
         public string? CoverImageUrl { get; set; }
-        [Required, MaxLength(20)] 
+        [Required, MaxLength(20)]
         public string Status { get; set; } = "Active";
     }
 }

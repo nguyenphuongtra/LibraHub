@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using Microsoft.OpenApi;
 using AuthRefreshTokenRepository = LibraryManagementSystem_BE.Repositories.Auth.RefreshTokenRepository;
 using AuthRefreshTokenRepositoryInterface = LibraryManagementSystem_BE.Repositories.Auth.Interfaces.IRefreshTokenRepository;
 
@@ -22,9 +23,37 @@ builder.Configuration.AddEnvironmentVariables();
 // Controllers
 builder.Services.AddControllers();
 
-// Swagger
+
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "LibraHub API",
+        Version = "v1",
+        Description = "Library Management System API"
+    });
+
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Enter your JWT Access Token"
+    });
+
+    options.AddSecurityRequirement(document =>
+        new OpenApiSecurityRequirement
+        {
+            [new OpenApiSecuritySchemeReference(
+                "Bearer", document)] = []
+        });
+});
+
+
 
 var jwtSettings = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>()
     ?? throw new InvalidOperationException("JwtSettings configuration is required.");
@@ -54,6 +83,10 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<LibraryManagementSystem_BE.Services.Finance.FinanceService>();
+builder.Services.AddScoped<LibraryManagementSystem_BE.Services.Finance.PolicyService>();
 
 // Dependency Injection
 builder.Services.AddScoped<IUserRepository, UserRepository>();
