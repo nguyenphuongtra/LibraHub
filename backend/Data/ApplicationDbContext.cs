@@ -40,6 +40,8 @@ namespace LibraryManagementSystem_BE.Data
         public DbSet<ImportDetail> ImportDetails => Set<ImportDetail>();
         public DbSet<Notification> Notifications => Set<Notification>();
 
+        public DbSet<LibraryManagementSystem_BE.Models.File> Files => Set<LibraryManagementSystem_BE.Models.File>();
+
         public DbSet<BorrowingDetail> BorrowingDetails => Set<BorrowingDetail>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)

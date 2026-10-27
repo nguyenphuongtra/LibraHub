@@ -125,6 +125,9 @@ builder.Services.AddScoped<IImportDetailRepository, ImportDetailRepository>();
 builder.Services.AddScoped<IImportDetailService, ImportDetailService>();
 builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddScoped<LibraryManagementSystem_BE.Repositories.IFilesRepository, LibraryManagementSystem_BE.Repositories.FilesRepository>();
+builder.Services.AddSingleton<LibraryManagementSystem_BE.Services.IFileStorageService, LibraryManagementSystem_BE.Services.LocalFileStorageService>();
+builder.Services.AddScoped<LibraryManagementSystem_BE.Services.IFileService, LibraryManagementSystem_BE.Services.FileService>();
 
 var app = builder.Build();
 
