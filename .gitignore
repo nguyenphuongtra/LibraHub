@@ -3,6 +3,7 @@ bin/
 obj/
 **/bin/
 **/obj/
+backend/App_Data/uploads/
 
 # IDE
 .vs/
