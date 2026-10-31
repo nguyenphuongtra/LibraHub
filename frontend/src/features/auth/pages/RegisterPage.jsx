@@ -25,13 +25,13 @@ export default function RegisterPage() {
     event.preventDefault();
     setPending(true); setError(null);
     try {
-      await authApi.register({
+      const registeredUser = await authApi.register({
         ...values, fullName: values.fullName.trim(), email: values.email.trim(),
         phoneNumber: values.phoneNumber.trim() || null,
         dateOfBirth: values.dateOfBirth || null, address: values.address.trim() || null,
         gender: Number(values.gender),
       });
-      navigate('/login', { replace: true, state: { registered: true } });
+      navigate('/register/success', { replace: true, state: { user: registeredUser } });
     } catch (failure) { setError(failure); }
     finally { setPending(false); }
   }

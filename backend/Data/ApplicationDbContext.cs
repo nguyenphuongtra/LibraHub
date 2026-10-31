@@ -24,6 +24,7 @@ namespace LibraryManagementSystem_BE.Data
         public DbSet<User> Users => Set<User>();
         public DbSet<Role> Roles => Set<Role>();
         public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+        public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
         public DbSet<Author> Authors => Set<Author>();
         public DbSet<Publisher> Publishers => Set<Publisher>();
         public DbSet<Category> Categories => Set<Category>();
@@ -83,6 +84,8 @@ namespace LibraryManagementSystem_BE.Data
                 .HasIndex(r => r.Name)
                 .IsUnique();
 
+            modelBuilder.Entity<PasswordResetToken>().HasIndex(t => t.TokenHash).IsUnique();
+            modelBuilder.Entity<PasswordResetToken>().HasOne(t => t.User).WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
             modelBuilder.Entity<RefreshToken>()
                 .HasIndex(token => token.TokenHash)
                 .IsUnique();

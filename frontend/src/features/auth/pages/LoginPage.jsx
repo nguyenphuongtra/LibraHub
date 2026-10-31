@@ -36,7 +36,7 @@ export default function LoginPage() {
       <input id="login-email" name="email" type="email" placeholder="name@example.com" maxLength={100} autoComplete="username" required />
       <label htmlFor="login-password">Mật khẩu</label>
       <div className="auth-password"><input id="login-password" name="password" type={visible ? 'text' : 'password'} placeholder="Nhập mật khẩu" autoComplete="current-password" required /><button type="button" onClick={() => setVisible(v => !v)} aria-label={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}>{visible ? 'Ẩn' : 'Hiện'}</button></div>
-      <div className="auth-help"><span>Đăng nhập an toàn với tài khoản thư viện</span><span>Quên mật khẩu? Liên hệ thủ thư</span></div>
+      <div className="auth-help"><span>Đăng nhập an toàn với tài khoản thư viện</span><span><Link to="/forgot-password">Quên mật khẩu?</Link></span></div>
       <ApiError error={error} />
       <button className="auth-submit" type="submit" disabled={pending}>{pending ? 'Đang đăng nhập…' : 'Đăng nhập'} <span aria-hidden="true">→</span></button>
     </form>
