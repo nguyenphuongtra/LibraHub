@@ -10,10 +10,12 @@ namespace LibraryManagementSystem_BE.Controllers
     public class AuthController : ControllerBase
     {
         private readonly IAuthService _authService;
+        private readonly LibraryManagementSystem_BE.Services.Auth.PasswordResetService _reset;
 
-        public AuthController(IAuthService authService)
+        public AuthController(IAuthService authService, LibraryManagementSystem_BE.Services.Auth.PasswordResetService reset)
         {
             _authService = authService;
+            _reset = reset;
         }
 
         [HttpPost("register")]
@@ -60,6 +62,19 @@ namespace LibraryManagementSystem_BE.Controllers
             }
         }
 
+        [HttpPost("forgot-password")]
+        public async Task<IActionResult> ForgotPassword(ForgotPasswordRequestDto request)
+        {
+            await _reset.RequestAsync(request);
+            return Ok(new { message = "If your account exists, a reset link has been sent." });
+        }
+        [HttpPost("reset-password")]
+        public async Task<IActionResult> ResetPassword(ResetPasswordRequestDto request)
+        {
+            if (!await _reset.ResetAsync(request))
+                return BadRequest(new { message = "Reset link is invalid or expired." });
+            return Ok(new { message = "Password changed successfully." });
+        }
         [HttpPost("revoke")]
         public async Task<IActionResult> Revoke(RefreshTokenRequestDto request)
         {
