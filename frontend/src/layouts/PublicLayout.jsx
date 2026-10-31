@@ -1,26 +1,21 @@
 import { useState } from 'react';
-import { Link, Outlet } from 'react-router-dom';
-import { useAuth } from '../hooks/useAuth';
+import { Outlet } from 'react-router-dom';
+import Header from '../components/common/Header';
+import Footer from '../components/common/Footer';
 import ApiError from '../components/feedback/ApiError';
+import '../styles/library-shell.css';
+import { useAuth } from '../hooks/useAuth';
 
 export default function PublicLayout() {
-  const { session, logout } = useAuth();
+  const { logout } = useAuth();
   const [error, setError] = useState(null);
   async function handleLogout() {
     setError(null);
     try { await logout(); } catch (failure) { setError(failure); }
   }
-  return (
-    <>
-      <header>
-        <Link to="/books">LibraHub</Link>
-        <nav aria-label="Điều hướng chính">
-          <Link to="/books">Danh mục sách</Link>
-          {session ? <><span>{session.fullName}</span><button onClick={handleLogout}>Đăng xuất</button></> :
-            <><Link to="/login">Đăng nhập</Link><Link to="/register">Đăng ký</Link></>}
-        </nav>
-      </header>
-      <main><ApiError error={error} /><Outlet /></main>
-    </>
-  );
+  return <div className="lh-shell">
+    <Header onLogout={handleLogout} />
+    <main id="main-content" className="lh-main"><div className="lh-layout-errors"><ApiError error={error} /></div><Outlet /></main>
+    <Footer />
+  </div>;
 }
