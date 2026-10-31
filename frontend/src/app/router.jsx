@@ -6,15 +6,12 @@ import LoginPage from '../features/auth/pages/LoginPage';
 import RegisterPage from '../features/auth/pages/RegisterPage';
 
 export const router = createBrowserRouter([
-  {
-    element: <PublicLayout />,
-    children: [
-      { path: '/', element: <Navigate to="/books" replace /> },
-      { path: '/books', element: <BookListPage /> },
-      { path: '/books/:id', element: <BookDetailPage /> },
-      { path: '/login', element: <LoginPage /> },
-      { path: '/register', element: <RegisterPage /> },
-      { path: '*', element: <p>Không tìm thấy trang.</p> },
-    ],
-  },
+  { path: '/login', element: <LoginPage /> },
+  { path: '/register', element: <RegisterPage /> },
+  { element: <PublicLayout />, children: [
+    { path: '/', element: <Navigate to="/books" replace /> },
+    { path: '/books', element: <BookListPage /> },
+    { path: '/books/:id', element: <BookDetailPage /> },
+    { path: '*', element: <p>Không tìm thấy trang.</p> },
+  ] },
 ]);
