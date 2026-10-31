@@ -1,32 +1,45 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth';
 import ApiError from '../../../components/feedback/ApiError';
+import AuthShell from '../components/AuthShell';
+import '../styles/auth.css';
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [error, setError] = useState(null);
   const [pending, setPending] = useState(false);
+  const [visible, setVisible] = useState(false);
+  if (isAuthenticated) return <Navigate to="/books" replace />;
+  const next = location.state?.from;
+  const destination = typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') ? next : '/books';
+
   async function handleSubmit(event) {
     event.preventDefault();
-    const payload = Object.fromEntries(new FormData(event.currentTarget));
-    setPending(true);
+    const data = new FormData(event.currentTarget);
     setError(null);
-    try { await login(payload); navigate('/books', { replace: true }); }
-    catch (failure) { setError(failure); }
+    setPending(true);
+    try {
+      await login({ email: String(data.get('email')).trim(), password: String(data.get('password')) });
+      navigate(destination, { replace: true });
+    } catch (failure) { setError(failure); }
     finally { setPending(false); }
   }
-  return (
-    <section>
-      <h1>Đăng nhập</h1>
-      <form onSubmit={handleSubmit}>
-        <label>Email<input name="email" type="email" autoComplete="username" maxLength={100} required /></label>
-        <label>Mật khẩu<input name="password" type="password" autoComplete="current-password" required /></label>
-        <button disabled={pending}>{pending ? 'Đang đăng nhập…' : 'Đăng nhập'}</button>
-      </form>
+  return <AuthShell registration={false}>
+    <div className="auth-eyebrow">CHÀO MỪNG TRỞ LẠI</div>
+    <h1>Đăng nhập tài khoản</h1>
+    <p className="auth-subtitle">Truy cập thư viện và quản lý tài khoản của bạn.</p>
+    <form className="auth-form" onSubmit={handleSubmit}>
+      <label htmlFor="login-email">Địa chỉ email</label>
+      <input id="login-email" name="email" type="email" placeholder="name@example.com" maxLength={100} autoComplete="username" required />
+      <label htmlFor="login-password">Mật khẩu</label>
+      <div className="auth-password"><input id="login-password" name="password" type={visible ? 'text' : 'password'} placeholder="Nhập mật khẩu" autoComplete="current-password" required /><button type="button" onClick={() => setVisible(v => !v)} aria-label={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}>{visible ? 'Ẩn' : 'Hiện'}</button></div>
+      <div className="auth-help"><span>Đăng nhập an toàn với tài khoản thư viện</span><span>Quên mật khẩu? Liên hệ thủ thư</span></div>
       <ApiError error={error} />
-      <Link to="/register">Tạo tài khoản</Link>
-    </section>
-  );
+      <button className="auth-submit" type="submit" disabled={pending}>{pending ? 'Đang đăng nhập…' : 'Đăng nhập'} <span aria-hidden="true">→</span></button>
+    </form>
+    <p className="auth-switch">Chưa có tài khoản? <Link to="/register">Đăng ký thành viên</Link></p>
+  </AuthShell>;
 }

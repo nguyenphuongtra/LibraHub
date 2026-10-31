@@ -1,15 +1,8 @@
 let session = null;
 const listeners = new Set();
-
 export const authSession = {
   get: () => session,
-  set: (value) => {
-    session = value;
-    listeners.forEach((listener) => listener());
-  },
+  set: (value) => { session = value; listeners.forEach((fn) => fn()); },
   clear: () => authSession.set(null),
-  subscribe: (listener) => {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
-  },
+  subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
 };
