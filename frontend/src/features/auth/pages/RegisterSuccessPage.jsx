@@ -17,6 +17,6 @@ export default function RegisterSuccessPage() {
     </div>
     <p>Đăng ký tài khoản đã hoàn tất. Thông tin đăng nhập của bạn sử dụng email đã đăng ký.</p>
     <p className="auth-success-note">Hạn mức mượn, thời hạn và phí thành viên sẽ được xác định theo gói thành viên thực tế của thư viện.</p>
-    <Link className="auth-success-login" to="/login" replace="true">Đăng nhập ngay</Link>
+    <Link className="auth-success-login" to="/login" replace>Đăng nhập ngay</Link>
   </section></div>;
 }

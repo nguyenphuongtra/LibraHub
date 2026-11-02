@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 export default function AuthShell({ registration, children }) {
   return <div className="auth-page">
-    <div className="auth-topbar"><Link className="auth-brand" to="/books"><span className="auth-brand-symbol">▥</span><strong>Library Hub</strong></Link><Link className="auth-home" to="/books">Khám phá sách <span aria-hidden="true">↗</span></Link></div>
+    <div className="auth-topbar"><Link className="auth-brand" to="/"><span className="auth-brand-symbol">▥</span><strong>Library Hub</strong></Link><Link className="auth-home" to="/books">Khám phá sách <span aria-hidden="true">↗</span></Link></div>
     <div className="auth-grid"><aside className="auth-editorial">
       <span className="auth-kicker">LIBRARY HUB / THƯ VIỆN SỐ</span>
       <h2>{registration ? <>Mở một tài khoản.<br />Thêm nhiều hành trình.</> : <>Một không gian<br />cho những trang sách.</>}</h2>

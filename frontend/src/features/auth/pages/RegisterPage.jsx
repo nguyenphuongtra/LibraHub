@@ -14,7 +14,7 @@ export default function RegisterPage() {
   const [error, setError] = useState(null);
   const [pending, setPending] = useState(false);
   const [visible, setVisible] = useState(false);
-  if (isAuthenticated) return <Navigate to="/books" replace />;
+  if (isAuthenticated) return <Navigate to="/" replace />;
   const set = (event) => setValues(v => ({ ...v, [event.target.name]: event.target.value }));
   function next(event) {
     event.preventDefault();
