@@ -3,19 +3,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import ApiError from '../../../components/feedback/ApiError';
 import { useAuth } from '../../../hooks/useAuth';
 import { useBooks } from '../../catalog/hooks/useBooks';
+import { useCategories } from '../../catalog/hooks/useCategories';
 import { buildCatalogUrl } from '../utils/homeNavigation';
 import searchIcon from '../../../assets/icons/search.svg';
 import './home.css';
-
-const categories = [
-  { name: 'Tất cả', id: '' },
-  { name: 'Văn học', id: '22222222-2222-2222-2222-222222222201' },
-  { name: 'Kỹ năng sống', id: '22222222-2222-2222-2222-222222222202' },
-  { name: 'Công nghệ', id: '22222222-2222-2222-2222-222222222203' },
-  { name: 'Kinh tế', id: '22222222-2222-2222-2222-222222222204' },
-  { name: 'Lịch sử', id: '22222222-2222-2222-2222-222222222205' },
-  { name: 'Thiếu nhi', id: '22222222-2222-2222-2222-222222222206' },
-];
 
 const colors = ['gold', 'rose', 'lavender', 'mint'];
 
@@ -85,9 +76,26 @@ export default function HomePage() {
   const [keyword, setKeyword] = useState('');
   const [category, setCategory] = useState('');
   const [activeCategoryId, setActiveCategoryId] = useState('');
+  const { data: apiCategories = [] } = useCategories();
   const { data: books = [], isPending, error, refetch } = useBooks({
     categoryId: activeCategoryId || undefined,
   });
+
+  const categories = useMemo(() => {
+    const list = Array.isArray(apiCategories)
+      ? apiCategories
+      : Array.isArray(apiCategories?.data)
+        ? apiCategories.data
+        : [];
+    return [
+      { name: 'Tất cả', id: '' },
+      ...list.map((item) => ({
+        name: item.name,
+        id: item.id,
+      })),
+    ];
+  }, [apiCategories]);
+
   const shelves = useMemo(() => {
     const newest = [...books].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
     return [
