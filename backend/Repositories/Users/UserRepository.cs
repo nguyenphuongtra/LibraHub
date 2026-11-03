@@ -13,12 +13,20 @@ namespace LibraryManagementSystem_BE.Repositories
             _context = context;
         }
 
-        public async Task<IEnumerable<User>> GetAllAsync()
+        public async Task<(IEnumerable<User> Items, int Total)> GetAllAsync(int page = 1, int pageSize = 20)
         {
-            return await _context.Users
+            var query = _context.Users
                 .Include(u => u.Role)
-                .AsNoTracking()
+                .AsNoTracking();
+            var total = await query.CountAsync();
+            var items = await query
+                .OrderByDescending(u => u.CreatedAt)
+                .ThenBy(u => u.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .ToListAsync();
+
+            return (items, total);
         }
 
         public async Task<User?> GetByIdAsync(Guid id)

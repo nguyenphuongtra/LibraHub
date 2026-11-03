@@ -17,10 +17,14 @@ namespace LibraryManagementSystem_BE.Services
             _reviewRepository = reviewRepository;
         }
 
-        public async Task<IEnumerable<ReviewResponseDto>> GetAllAsync(Guid? userId = null, Guid? bookId = null)
+        public async Task<(IEnumerable<ReviewResponseDto> Items, int Total)> GetAllAsync(
+            Guid? userId = null,
+            Guid? bookId = null,
+            int page = 1,
+            int pageSize = 20)
         {
-            var reviews = await _reviewRepository.GetAllAsync(userId, bookId);
-            return reviews.Select(r => MapToResponseDto(r));
+            var (reviews, total) = await _reviewRepository.GetAllAsync(userId, bookId, page, pageSize);
+            return (reviews.Select(MapToResponseDto), total);
         }
 
         public async Task<ReviewResponseDto?> GetByIdAsync(Guid id)

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using LibraryManagementSystem_BE.DTOs.Notifications;
 using LibraryManagementSystem_BE.Services;
+using System.ComponentModel.DataAnnotations;
 
 namespace LibraryManagementSystem_BE.Controllers
 {
@@ -23,15 +24,19 @@ namespace LibraryManagementSystem_BE.Controllers
 
         [HttpGet]
         [Authorize(Roles = "Admin,Librarian,Member")]
-        public async Task<IActionResult> GetAll([FromQuery] Guid? userId, [FromQuery] bool? isRead)
+        public async Task<IActionResult> GetAll(
+            [FromQuery] Guid? userId,
+            [FromQuery] bool? isRead,
+            [FromQuery, Range(1, 1000000)] int page = 1,
+            [FromQuery, Range(1, 100)] int pageSize = 20)
         {
             if (User.IsInRole("Member"))
             {
                 userId = GetCurrentUserId();
             }
 
-            var notifications = await _notificationService.GetAllAsync(userId, isRead);
-            return Ok(notifications);
+            var result = await _notificationService.GetAllAsync(userId, isRead, page, pageSize);
+            return Ok(new { total = result.Total, page, pageSize, items = result.Items });
         }
 
         [HttpGet("{id:guid}")]

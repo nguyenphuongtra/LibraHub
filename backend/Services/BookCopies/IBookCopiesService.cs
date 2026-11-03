@@ -7,7 +7,7 @@ namespace LibraryManagementSystem_BE.Services
 {
     public interface IBookCopiesService
     {
-        Task<IEnumerable<BookCopyResponseDto>> GetAllAsync(Guid? bookId = null);
+        Task<(IEnumerable<BookCopyResponseDto> Items, int Total)> GetAllAsync(Guid? bookId = null, int page = 1, int pageSize = 20);
         Task<BookCopyResponseDto?> GetByIdAsync(Guid id);
         Task<BookCopyResponseDto> CreateAsync(BookCopyCreateDto dto);
         Task<BookCopyResponseDto> UpdateAsync(Guid id, BookCopyUpdateDto dto);

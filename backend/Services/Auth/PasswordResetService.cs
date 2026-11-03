@@ -30,7 +30,6 @@ public sealed class PasswordResetService
 
         var raw = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
         var now = DateTime.UtcNow;
-        // Limit the lifetime of active reset tokens. Tokens are not sent back in API responses.
         var previous = await _db.Set<PasswordResetToken>().Where(t => t.UserId == user.Id && t.UsedAt == null).ToListAsync();
         foreach (var t in previous) t.UsedAt = now;
         _db.Set<PasswordResetToken>().Add(new PasswordResetToken {
@@ -71,7 +70,6 @@ public sealed class PasswordResetService
         var otherTokens = await _db.Set<PasswordResetToken>()
             .Where(t => t.UserId == reset.UserId && t.Id != reset.Id && t.UsedAt == null).ToListAsync();
         foreach (var t in otherTokens) t.UsedAt = now;
-        // Invalidate existing login refresh tokens after changing the password.
         var refreshTokens = await _db.RefreshTokens.Where(t => t.UserId == reset.UserId && t.RevokedAt == null).ToListAsync();
         foreach (var t in refreshTokens) t.RevokedAt = now;
         await _db.SaveChangesAsync();

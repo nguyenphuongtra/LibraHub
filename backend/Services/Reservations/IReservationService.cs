@@ -7,7 +7,11 @@ namespace LibraryManagementSystem_BE.Services
 {
     public interface IReservationService
     {
-        Task<IEnumerable<ReservationResponseDto>> GetAllAsync(Guid? userId = null, Guid? bookId = null);
+        Task<(IEnumerable<ReservationResponseDto> Items, int Total)> GetAllAsync(
+            Guid? userId = null,
+            Guid? bookId = null,
+            int page = 1,
+            int pageSize = 20);
         Task<ReservationResponseDto?> GetByIdAsync(Guid id);
         Task<ReservationResponseDto> CreateAsync(ReservationCreateDto dto);
         Task<ReservationResponseDto> UpdateAsync(Guid id, ReservationUpdateDto dto);

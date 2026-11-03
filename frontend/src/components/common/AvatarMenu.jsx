@@ -13,14 +13,14 @@ export default function AvatarMenu({ onLogout }) {
     document.addEventListener('keydown', escape);
     return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', escape); };
   }, [open]);
-  const letters = (session?.fullName || session?.email || 'TV').trim().split(/\s+/).slice(-2).map(s=>s.charAt(0)).join('').toUpperCase();
+  const letters = (session?.fullName || session?.email || 'TV').trim().split(/\s+/).slice(-2).map(s => s.charAt(0)).join('').toUpperCase();
   return <div className="lh-account" ref={ref}>
-    <button className="lh-avatar" type="button" aria-label="Mở menu tài khoản" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen(o=>!o)}>{letters}</button>
+    <button className="lh-avatar" type="button" aria-label="Mở menu tài khoản" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen(o => !o)}>{letters}</button>
     {open && <div className="lh-account-dropdown" role="menu">
       <div className="lh-account-intro"><strong>{session?.fullName || 'Bạn đọc'}</strong><small>{session?.email}</small></div>
-      <Link role="menuitem" to="/profile" onClick={()=>setOpen(false)}>Hồ sơ cá nhân</Link>
-      <Link role="menuitem" to="/borrowings" onClick={()=>setOpen(false)}>Sách đang mượn</Link>
-      <button role="menuitem" type="button" onClick={()=>{setOpen(false);void onLogout();}}>Đăng xuất</button>
+      <Link role="menuitem" to="/profile" onClick={() => setOpen(false)}>Hồ sơ cá nhân</Link>
+      <Link role="menuitem" to="/borrowings" onClick={() => setOpen(false)}>Sách đang mượn</Link>
+      <button role="menuitem" type="button" onClick={() => { setOpen(false); void onLogout(); }}>Đăng xuất</button>
     </div>}
   </div>;
 }

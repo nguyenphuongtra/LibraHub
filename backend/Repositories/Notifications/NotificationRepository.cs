@@ -17,7 +17,11 @@ namespace LibraryManagementSystem_BE.Repositories
             _context = context;
         }
 
-        public async Task<List<Notification>> GetAllAsync(Guid? userId = null, bool? isRead = null)
+        public async Task<(IEnumerable<Notification> Items, int Total)> GetAllAsync(
+            Guid? userId = null,
+            bool? isRead = null,
+            int page = 1,
+            int pageSize = 20)
         {
             var query = _context.Notifications
                 .Include(n => n.User)
@@ -33,9 +37,15 @@ namespace LibraryManagementSystem_BE.Repositories
                 query = query.Where(n => n.IsRead == isRead.Value);
             }
 
-            return await query
+            var total = await query.CountAsync();
+            var items = await query
                 .OrderByDescending(n => n.CreatedAt)
+                .ThenBy(n => n.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .ToListAsync();
+
+            return (items, total);
         }
 
         public async Task<Notification?> GetByIdAsync(Guid id)

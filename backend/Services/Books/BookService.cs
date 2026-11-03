@@ -20,17 +20,21 @@ namespace LibraryManagementSystem_BE.Services
             _publisherRepository = publisherRepository;
         }
 
-        public async Task<IEnumerable<BookResponseDto>> GetAllAsync(
+        public async Task<(IEnumerable<BookResponseDto> Items, int Total)> GetAllAsync(
             string? keyword = null,
             Guid? categoryId = null,
-            Guid? publisherId = null)
+            Guid? publisherId = null,
+            int page = 1,
+            int pageSize = 20)
         {
-            var books = await _bookRepository.GetAllAsync(
+            var (books, total) = await _bookRepository.GetAllAsync(
                 keyword,
                 categoryId,
-                publisherId);
+                publisherId,
+                page,
+                pageSize);
 
-            return books.Select(MapToResponseDto);
+            return (books.Select(MapToResponseDto), total);
         }
 
         public async Task<BookResponseDto?> GetByIdAsync(Guid id)

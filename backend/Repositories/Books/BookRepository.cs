@@ -13,10 +13,12 @@ namespace LibraryManagementSystem_BE.Repositories
             _context = context;
         }
 
-        public async Task<IEnumerable<Book>> GetAllAsync(
+        public async Task<(IEnumerable<Book> Items, int Total)> GetAllAsync(
             string? keyword = null,
             Guid? categoryId = null,
-            Guid? publisherId = null)
+            Guid? publisherId = null,
+            int page = 1,
+            int pageSize = 20)
         {
             var query = _context.Books
                 .Where(b => b.DeletedAt == null);
@@ -38,12 +40,18 @@ namespace LibraryManagementSystem_BE.Repositories
                 query = query.Where(b => b.PublisherId == publisherId.Value);
             }
 
-            return await query
+            var total = await query.CountAsync();
+            var items = await query
                 .Include(b => b.Category)
                 .Include(b => b.Publisher)
                 .OrderBy(b => b.Title)
+                .ThenBy(b => b.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .AsNoTracking()
                 .ToListAsync();
+
+            return (items, total);
         }
 
         public Task<Book?> GetByIdAsync(Guid id)

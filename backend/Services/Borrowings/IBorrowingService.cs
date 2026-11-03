@@ -7,7 +7,7 @@ namespace LibraryManagementSystem_BE.Services
 {
     public interface IBorrowingService
     {
-        Task<IEnumerable<BorrowingResponseDto>> GetAllAsync(Guid? userId = null);
+        Task<(IEnumerable<BorrowingResponseDto> Items, int Total)> GetAllAsync(Guid? userId = null, int page = 1, int pageSize = 20);
         Task<BorrowingResponseDto?> GetByIdAsync(Guid id);
         Task<BorrowingResponseDto> CreateAsync(BorrowingCreateDto dto);
         Task<BorrowingResponseDto> UpdateAsync(Guid id, BorrowingUpdateDto dto);

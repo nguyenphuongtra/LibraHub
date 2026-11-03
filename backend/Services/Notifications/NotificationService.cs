@@ -19,10 +19,14 @@ namespace LibraryManagementSystem_BE.Services
             _userRepository = userRepository;
         }
 
-        public async Task<List<NotificationResponseDto>> GetAllAsync(Guid? userId = null, bool? isRead = null)
+        public async Task<(IEnumerable<NotificationResponseDto> Items, int Total)> GetAllAsync(
+            Guid? userId = null,
+            bool? isRead = null,
+            int page = 1,
+            int pageSize = 20)
         {
-            var notifications = await _repository.GetAllAsync(userId, isRead);
-            return notifications.Select(ToDto).ToList();
+            var (notifications, total) = await _repository.GetAllAsync(userId, isRead, page, pageSize);
+            return (notifications.Select(ToDto), total);
         }
 
         public async Task<NotificationResponseDto> GetByIdAsync(Guid id)

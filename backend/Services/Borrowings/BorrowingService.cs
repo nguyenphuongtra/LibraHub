@@ -22,8 +22,11 @@ public class BorrowingService : IBorrowingService
         _financeService = financeService;
     }
 
-    public async Task<IEnumerable<BorrowingResponseDto>> GetAllAsync(Guid? userId = null) =>
-        (await _repository.GetAllAsync(userId)).Select(Map);
+    public async Task<(IEnumerable<BorrowingResponseDto> Items, int Total)> GetAllAsync(Guid? userId = null, int page = 1, int pageSize = 20)
+    {
+        var (items, total) = await _repository.GetAllAsync(userId, page, pageSize);
+        return (items.Select(Map), total);
+    }
 
     public async Task<BorrowingResponseDto?> GetByIdAsync(Guid id)
     {
