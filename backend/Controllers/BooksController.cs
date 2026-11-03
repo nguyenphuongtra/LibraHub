@@ -2,6 +2,7 @@ using LibraryManagementSystem_BE.DTOs.Books;
 using LibraryManagementSystem_BE.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
 
 namespace LibraryManagementSystem_BE.Controllers
 {
@@ -21,14 +22,18 @@ namespace LibraryManagementSystem_BE.Controllers
         public async Task<IActionResult> GetAll(
             [FromQuery] string? keyword,
             [FromQuery] Guid? categoryId,
-            [FromQuery] Guid? publisherId)
+            [FromQuery] Guid? publisherId,
+            [FromQuery, Range(1, 1000000)] int page = 1,
+            [FromQuery, Range(1, 100)] int pageSize = 20)
         {
-            var books = await _bookService.GetAllAsync(
+            var result = await _bookService.GetAllAsync(
                 keyword,
                 categoryId,
-                publisherId);
+                publisherId,
+                page,
+                pageSize);
 
-            return Ok(books);
+            return Ok(new { total = result.Total, page, pageSize, items = result.Items });
         }
 
         [HttpGet("{id:guid}")]

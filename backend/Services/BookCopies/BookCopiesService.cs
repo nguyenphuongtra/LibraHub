@@ -21,10 +21,10 @@ namespace LibraryManagementSystem_BE.Services
             _context = context;
         }
 
-        public async Task<IEnumerable<BookCopyResponseDto>> GetAllAsync(Guid? bookId = null)
+        public async Task<(IEnumerable<BookCopyResponseDto> Items, int Total)> GetAllAsync(Guid? bookId = null, int page = 1, int pageSize = 20)
         {
-            var entities = await _repository.GetAllAsync(bookId);
-            return entities.Select(MapToResponseDto);
+            var (entities, total) = await _repository.GetAllAsync(bookId, page, pageSize);
+            return (entities.Select(MapToResponseDto), total);
         }
 
         public async Task<BookCopyResponseDto?> GetByIdAsync(Guid id)

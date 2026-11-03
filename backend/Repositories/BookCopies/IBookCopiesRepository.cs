@@ -7,7 +7,7 @@ namespace LibraryManagementSystem_BE.Repositories
 {
     public interface IBookCopiesRepository
     {
-        Task<IEnumerable<BookCopies>> GetAllAsync(Guid? bookId = null);
+        Task<(IEnumerable<BookCopies> Items, int Total)> GetAllAsync(Guid? bookId = null, int page = 1, int pageSize = 20);
         Task<BookCopies?> GetByIdAsync(Guid id);
         Task AddAsync(BookCopies bookCopy);
         Task UpdateAsync(BookCopies bookCopy);

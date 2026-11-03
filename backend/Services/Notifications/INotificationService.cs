@@ -7,7 +7,11 @@ namespace LibraryManagementSystem_BE.Services
 {
     public interface INotificationService
     {
-        Task<List<NotificationResponseDto>> GetAllAsync(Guid? userId = null, bool? isRead = null);
+        Task<(IEnumerable<NotificationResponseDto> Items, int Total)> GetAllAsync(
+            Guid? userId = null,
+            bool? isRead = null,
+            int page = 1,
+            int pageSize = 20);
         Task<NotificationResponseDto> GetByIdAsync(Guid id);
         Task<NotificationResponseDto> CreateAsync(NotificationCreateDto dto);
         Task<NotificationResponseDto> UpdateAsync(Guid id, NotificationUpdateDto dto);

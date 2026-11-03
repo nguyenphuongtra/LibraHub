@@ -4,7 +4,7 @@ namespace LibraryManagementSystem_BE.Services
 {
     public interface IUserService
     {
-        Task<IEnumerable<UserResponseDto>> GetAllAsync();
+        Task<(IEnumerable<UserResponseDto> Items, int Total)> GetAllAsync(int page = 1, int pageSize = 20);
         Task<UserResponseDto?> GetByIdAsync(Guid id);
         Task<UserResponseDto> UpdateAsync(Guid id, UserUpdateDto dto);
         Task<UserResponseDto> ChangePasswordAsync(Guid id, UserChangePasswordDto dto);

@@ -6,6 +6,7 @@ using LibraryManagementSystem_BE.DTOs.Reservations;
 using LibraryManagementSystem_BE.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
 
 namespace LibraryManagementSystem_BE.Controllers
 {
@@ -23,13 +24,17 @@ namespace LibraryManagementSystem_BE.Controllers
 
         [HttpGet]
         [Authorize(Roles = "Admin,Librarian,Member")]
-        public async Task<IActionResult> GetAll([FromQuery] Guid? userId, [FromQuery] Guid? bookId)
+        public async Task<IActionResult> GetAll(
+            [FromQuery] Guid? userId,
+            [FromQuery] Guid? bookId,
+            [FromQuery, Range(1, 1000000)] int page = 1,
+            [FromQuery, Range(1, 100)] int pageSize = 20)
         {
             if (User.IsInRole("Member"))
                 userId = GetCurrentUserId();
 
-            var reservations = await _reservationService.GetAllAsync(userId, bookId);
-            return Ok(reservations);
+            var result = await _reservationService.GetAllAsync(userId, bookId, page, pageSize);
+            return Ok(new { total = result.Total, page, pageSize, items = result.Items });
         }
 
         [HttpGet("{id:guid}")]

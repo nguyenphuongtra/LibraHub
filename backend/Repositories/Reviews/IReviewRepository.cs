@@ -7,7 +7,11 @@ namespace LibraryManagementSystem_BE.Repositories
 {
     public interface IReviewRepository
     {
-        Task<IEnumerable<Review>> GetAllAsync(Guid? userId = null, Guid? bookId = null);
+        Task<(IEnumerable<Review> Items, int Total)> GetAllAsync(
+            Guid? userId = null,
+            Guid? bookId = null,
+            int page = 1,
+            int pageSize = 20);
         Task<Review?> GetByIdAsync(Guid id);
         Task<Review?> GetByUserAndBookAsync(Guid userId, Guid bookId);
         Task AddAsync(Review review);

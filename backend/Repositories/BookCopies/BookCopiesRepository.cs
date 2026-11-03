@@ -17,14 +17,17 @@ namespace LibraryManagementSystem_BE.Repositories
             _context = context;
         }
 
-        public async Task<IEnumerable<BookCopies>> GetAllAsync(Guid? bookId = null)
+        public async Task<(IEnumerable<BookCopies> Items, int Total)> GetAllAsync(Guid? bookId = null, int page = 1, int pageSize = 20)
         {
             var query = _context.BookCopies.Where(b => b.DeletedAt == null);
             if (bookId.HasValue)
             {
                 query = query.Where(b => b.BookId == bookId.Value);
             }
-            return await query.AsNoTracking().ToListAsync();
+            var total = await query.CountAsync();
+            var items = await query.OrderBy(b => b.CopyCode).ThenBy(b => b.Id)
+                .Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
+            return (items, total);
         }
 
         public async Task<BookCopies?> GetByIdAsync(Guid id)

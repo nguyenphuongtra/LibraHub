@@ -734,6 +734,39 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.ToTable("Notifications");
                 });
 
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.PasswordResetToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("PasswordResetTokens");
+                });
+
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.Payment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1294,6 +1327,17 @@ namespace LibraryManagementSystem_BE.Migrations
                 });
 
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.Notification", b =>
+                {
+                    b.HasOne("LibraryManagementSystem_BE.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.PasswordResetToken", b =>
                 {
                     b.HasOne("LibraryManagementSystem_BE.Models.User", "User")
                         .WithMany()

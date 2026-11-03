@@ -17,7 +17,11 @@ namespace LibraryManagementSystem_BE.Repositories
             _context = context;
         }
 
-        public async Task<IEnumerable<Review>> GetAllAsync(Guid? userId = null, Guid? bookId = null)
+        public async Task<(IEnumerable<Review> Items, int Total)> GetAllAsync(
+            Guid? userId = null,
+            Guid? bookId = null,
+            int page = 1,
+            int pageSize = 20)
         {
             var query = _context.Reviews
                 .Where(r => r.DeletedAt == null);
@@ -32,10 +36,16 @@ namespace LibraryManagementSystem_BE.Repositories
                 query = query.Where(r => r.BookId == bookId.Value);
             }
 
-            return await query
+            var total = await query.CountAsync();
+            var items = await query
                 .OrderByDescending(r => r.ReviewDate)
+                .ThenBy(r => r.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .AsNoTracking()
                 .ToListAsync();
+
+            return (items, total);
         }
 
         public async Task<Review?> GetByIdAsync(Guid id)

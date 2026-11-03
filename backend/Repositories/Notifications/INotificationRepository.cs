@@ -7,7 +7,11 @@ namespace LibraryManagementSystem_BE.Repositories
 {
     public interface INotificationRepository
     {
-        Task<List<Notification>> GetAllAsync(Guid? userId = null, bool? isRead = null);
+        Task<(IEnumerable<Notification> Items, int Total)> GetAllAsync(
+            Guid? userId = null,
+            bool? isRead = null,
+            int page = 1,
+            int pageSize = 20);
         Task<Notification?> GetByIdAsync(Guid id);
         Task AddAsync(Notification notification);
         Task UpdateAsync(Notification notification);

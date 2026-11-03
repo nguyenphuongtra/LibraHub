@@ -16,10 +16,10 @@ namespace LibraryManagementSystem_BE.Services
             _passwordHasher = passwordHasher;
         }
 
-        public async Task<IEnumerable<UserResponseDto>> GetAllAsync()
+        public async Task<(IEnumerable<UserResponseDto> Items, int Total)> GetAllAsync(int page = 1, int pageSize = 20)
         {
-            var users = await _userRepository.GetAllAsync();
-            return users.Select(MapToResponseDto);
+            var (users, total) = await _userRepository.GetAllAsync(page, pageSize);
+            return (users.Select(MapToResponseDto), total);
         }
 
         public async Task<UserResponseDto?> GetByIdAsync(Guid id)

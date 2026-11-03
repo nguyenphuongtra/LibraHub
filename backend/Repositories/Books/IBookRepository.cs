@@ -4,7 +4,12 @@ namespace LibraryManagementSystem_BE.Repositories
 {
     public interface IBookRepository
     {
-        Task<IEnumerable<Book>> GetAllAsync(string? keyword = null, Guid? categoryId = null, Guid? publisherId = null);
+        Task<(IEnumerable<Book> Items, int Total)> GetAllAsync(
+            string? keyword = null,
+            Guid? categoryId = null,
+            Guid? publisherId = null,
+            int page = 1,
+            int pageSize = 20);
         Task<Book?> GetByIdAsync(Guid id);
         Task<Book?> GetByIsbnAsync(string isbn);
         Task AddAsync(Book book);

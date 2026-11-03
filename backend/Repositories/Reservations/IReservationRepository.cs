@@ -7,7 +7,11 @@ namespace LibraryManagementSystem_BE.Repositories
 {
     public interface IReservationRepository
     {
-        Task<IEnumerable<Reservation>> GetAllAsync(Guid? userId = null, Guid? bookId = null);
+        Task<(IEnumerable<Reservation> Items, int Total)> GetAllAsync(
+            Guid? userId = null,
+            Guid? bookId = null,
+            int page = 1,
+            int pageSize = 20);
         Task<Reservation?> GetByIdAsync(Guid id);
         Task<int> GetMaxQueuePositionAsync(Guid bookId);
         Task AddAsync(Reservation reservation);

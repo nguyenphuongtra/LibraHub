@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
 
 namespace LibraryManagementSystem_BE.Controllers;
 
@@ -19,10 +20,14 @@ public class BorrowingsController : ControllerBase
     public BorrowingsController(IBorrowingService service) => _service = service;
 
     [HttpGet]
-    public async Task<IActionResult> GetAll([FromQuery] Guid? userId)
+    public async Task<IActionResult> GetAll(
+        [FromQuery] Guid? userId,
+        [FromQuery, Range(1, 1000000)] int page = 1,
+        [FromQuery, Range(1, 100)] int pageSize = 20)
     {
         if (User.IsInRole("Member")) userId = CurrentUserId();
-        return Ok(await _service.GetAllAsync(userId));
+        var result = await _service.GetAllAsync(userId, page, pageSize);
+        return Ok(new { total = result.Total, page, pageSize, items = result.Items });
     }
 
     [HttpGet("{id:guid}")]
