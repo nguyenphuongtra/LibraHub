@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { createBrowserRouter } from 'react-router-dom';
 import PublicLayout from '../layouts/PublicLayout';
 import BookListPage from '../features/catalog/pages/BookListPage';
 import BookDetailPage from '../features/catalog/pages/BookDetailPage';
@@ -8,6 +8,7 @@ import RegisterSuccessPage from '../features/auth/pages/RegisterSuccessPage';
 import ForgotPasswordPage from '../features/auth/pages/ForgotPasswordPage';
 import ResetPasswordPage from '../features/auth/pages/ResetPasswordPage';
 import FeaturePlaceholder from '../components/common/FeaturePlaceholder';
+import HomePage from '../features/home/pages/HomePage';
 export const router = createBrowserRouter([
   {path:'/login',element:<LoginPage/>},
   {path:'/register',element:<RegisterPage/>},
@@ -15,7 +16,7 @@ export const router = createBrowserRouter([
   {path:'/forgot-password',element:<ForgotPasswordPage/>},
   {path:'/reset-password',element:<ResetPasswordPage/>},
   {element:<PublicLayout/>,children:[
-    {path:'/',element:<Navigate to="/books" replace/>},
+    {path:'/',element:<HomePage/>},
     {path:'/books',element:<BookListPage/>},
     {path:'/books/:id',element:<BookDetailPage/>},
     {path:'/borrowings',element:<FeaturePlaceholder title="Sách đang mượn"/>},

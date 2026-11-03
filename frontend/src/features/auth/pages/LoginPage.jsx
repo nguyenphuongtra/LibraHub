@@ -12,9 +12,9 @@ export default function LoginPage() {
   const [error, setError] = useState(null);
   const [pending, setPending] = useState(false);
   const [visible, setVisible] = useState(false);
-  if (isAuthenticated) return <Navigate to="/books" replace />;
+  if (isAuthenticated) return <Navigate to="/" replace />;
   const next = location.state?.from;
-  const destination = typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') ? next : '/books';
+  const destination = typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') ? next : '/';
 
   async function handleSubmit(event) {
     event.preventDefault();
