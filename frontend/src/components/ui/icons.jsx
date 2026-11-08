@@ -57,6 +57,24 @@ export const StarIcon = ({ size = 14, ...props }) => (
 export const ArrowUpRightIcon = (props) => (
   <Svg {...props}><path d="M7 17 17 7M8 7h9v9" /></Svg>
 );
+export const ArrowRightIcon = (props) => (
+  <Svg {...props}><path d="M5 12h14M13 6l6 6-6 6" /></Svg>
+);
+export const ArrowUpIcon = (props) => (
+  <Svg {...props}><path d="M12 19V5M6 11l6-6 6 6" /></Svg>
+);
+export const ArrowDownIcon = (props) => (
+  <Svg {...props}><path d="M12 5v14M6 13l6 6 6-6" /></Svg>
+);
+export const ClockIcon = (props) => (
+  <Svg {...props}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></Svg>
+);
+export const AlertCircleIcon = (props) => (
+  <Svg {...props}><circle cx="12" cy="12" r="9" /><path d="M12 8v4.5M12 16h.01" /></Svg>
+);
+export const InfoIcon = (props) => (
+  <Svg {...props}><circle cx="12" cy="12" r="9" /><path d="M12 16v-4M12 8h.01" /></Svg>
+);
 export const GridIcon = (props) => (
   <Svg {...props}>
     <rect x="4" y="4" width="6.5" height="6.5" rx="1" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1" />
