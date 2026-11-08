@@ -5,20 +5,31 @@ import { bookAuthorsApi } from '../../book-management/api/bookAuthorsApi';
 import { bookCopiesApi } from '../../book-management/api/bookCopiesApi';
 import { reviewsApi } from '../../reviews/api/reviewsApi';
 import { enrichBooks } from '../utils/catalogQuery';
-import { useBooks } from './useBooks';
+import { booksApi } from '../api/booksApi';
 
-/**
- * Gom dữ liệu thật cho trang danh mục:
- *  - sách (công khai)           GET /api/Books
- *  - tác giả của từng sách      GET /api/book-authors  (công khai)
- *  - điểm đánh giá              GET /api/Reviews       (công khai)
- *  - số bản sao còn / tổng      GET /api/BookCopies    (cần đăng nhập)
- * Thể loại, nhà xuất bản, ngôn ngữ, năm xuất bản lấy trực tiếp từ danh sách sách.
- * Nguồn phụ lỗi thì trang vẫn hiển thị sách, chỉ ẩn phần thông tin tương ứng.
- */
+const PAGE_SIZE = 100;
+const MAX_PAGES = 50;
+
+async function fetchAllBooks(signal) {
+  const byId = new Map();
+  for (let page = 1; page <= MAX_PAGES; page += 1) {
+    const payload = await booksApi.getAll({ page, pageSize: PAGE_SIZE }, { signal });
+    if (Array.isArray(payload)) return payload;
+    const items = payload?.items ?? [];
+    const before = byId.size;
+    items.forEach((book) => byId.set(book.id, book));
+    const total = payload?.total ?? byId.size;
+    if (byId.size === before || byId.size >= total) break;
+  }
+  return [...byId.values()];
+}
+
 export function useCatalog() {
   const { isAuthenticated } = useAuth();
-  const booksQuery = useBooks();
+  const booksQuery = useQuery({
+    queryKey: ['catalog', 'books', 'all'],
+    queryFn: ({ signal }) => fetchAllBooks(signal),
+  });
   const authorsQuery = useQuery({
     queryKey: ['catalog', 'book-authors'],
     queryFn: ({ signal }) => bookAuthorsApi.getAll({}, { signal }),

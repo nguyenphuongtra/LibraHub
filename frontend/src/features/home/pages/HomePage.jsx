@@ -10,6 +10,14 @@ import './home.css';
 
 const colors = ['gold', 'rose', 'lavender', 'mint'];
 
+// API có thể trả về mảng hoặc object phân trang { items, total, page, pageSize }.
+function toList(payload) {
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.items)) return payload.items;
+  if (Array.isArray(payload?.data)) return payload.data;
+  return [];
+}
+
 function BookCard({ book, index }) {
   const color = colors[index % colors.length];
   const coverLabel = book.publisherName || book.categoryName || 'THƯ VIỆN THÀNH PHỐ';
@@ -76,17 +84,14 @@ export default function HomePage() {
   const [keyword, setKeyword] = useState('');
   const [category, setCategory] = useState('');
   const [activeCategoryId, setActiveCategoryId] = useState('');
-  const { data: apiCategories = [] } = useCategories();
-  const { data: books = [], isPending, error, refetch } = useBooks({
+  const { data: apiCategories } = useCategories();
+  const { data: booksData, isPending, error, refetch } = useBooks({
     categoryId: activeCategoryId || undefined,
   });
+  const books = useMemo(() => toList(booksData), [booksData]);
 
   const categories = useMemo(() => {
-    const list = Array.isArray(apiCategories)
-      ? apiCategories
-      : Array.isArray(apiCategories?.data)
-        ? apiCategories.data
-        : [];
+    const list = toList(apiCategories);
     return [
       { name: 'Tất cả', id: '' },
       ...list.map((item) => ({

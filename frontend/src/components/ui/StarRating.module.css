@@ -1,0 +1,46 @@
+.stars {
+  position: relative;
+  display: inline-block;
+  width: fit-content;
+  flex: none;
+  line-height: 0;
+  vertical-align: middle;
+}
+.row {
+  display: inline-flex;
+  gap: 2px;
+  color: #dbe2ea;
+}
+.fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  color: #f5a524;
+}
+.fill svg {
+  flex: none;
+}
+.input {
+  display: inline-flex;
+  flex-direction: row;
+  gap: 4px;
+}
+.choice {
+  display: inline-flex;
+  flex-direction: row;
+  padding: 2px;
+  border-radius: 6px;
+  color: #dbe2ea;
+  cursor: pointer;
+}
+.chosen {
+  color: #f5a524;
+}
+.choice:has(input:focus-visible) {
+  outline: 2px solid var(--lh-blue);
+  outline-offset: 2px;
+}
+.choice:has(input:disabled) {
+  cursor: default;
+}
