@@ -1,5 +1,7 @@
 import { createBrowserRouter } from 'react-router-dom';
 import PublicLayout from '../layouts/PublicLayout';
+import AdminLayout from '../layouts/AdminLayout';
+import AdminDashboardPage from '../features/admin/pages/AdminDashboardPage';
 import BookListPage from '../features/catalog/pages/BookListPage';
 import BookDetailPage from '../features/catalog/pages/BookDetailPage';
 import LoginPage from '../features/auth/pages/LoginPage';
@@ -15,6 +17,10 @@ export const router = createBrowserRouter([
   {path:'/register/success',element:<RegisterSuccessPage/>},
   {path:'/forgot-password',element:<ForgotPasswordPage/>},
   {path:'/reset-password',element:<ResetPasswordPage/>},
+  {path:'/admin',element:<AdminLayout/>,children:[
+    {path:'dashboard',element:<AdminDashboardPage/>},
+    {index:true,element:<AdminDashboardPage/>},
+  ]},
   {element:<PublicLayout/>,children:[
     {path:'/',element:<HomePage/>},
     {path:'/books',element:<BookListPage/>},
