@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using LibraryManagementSystem_BE.DTOs.Notifications;
+using LibraryManagementSystem_BE.DTOs.Common;
 using LibraryManagementSystem_BE.Services;
 using System.ComponentModel.DataAnnotations;
 
@@ -27,16 +28,15 @@ namespace LibraryManagementSystem_BE.Controllers
         public async Task<IActionResult> GetAll(
             [FromQuery] Guid? userId,
             [FromQuery] bool? isRead,
-            [FromQuery, Range(1, 1000000)] int page = 1,
-            [FromQuery, Range(1, 100)] int pageSize = 20)
+            [FromQuery] PaginationQuery pagination)
         {
             if (User.IsInRole("Member"))
             {
                 userId = GetCurrentUserId();
             }
 
-            var result = await _notificationService.GetAllAsync(userId, isRead, page, pageSize);
-            return Ok(new { total = result.Total, page, pageSize, items = result.Items });
+            var result = await _notificationService.GetAllAsync(userId, isRead, pagination.PageNumber, pagination.PageSize);
+            return Ok(PaginationResult.Create(result.Items, result.Total, pagination));
         }
 
         [HttpGet("{id:guid}")]

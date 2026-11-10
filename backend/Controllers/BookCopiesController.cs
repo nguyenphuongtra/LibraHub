@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using LibraryManagementSystem_BE.DTOs.BookCopies;
+using LibraryManagementSystem_BE.DTOs.Common;
 using LibraryManagementSystem_BE.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -25,11 +26,10 @@ namespace LibraryManagementSystem_BE.Controllers
         [Authorize(Roles = "Admin,Librarian,Member")]
         public async Task<IActionResult> GetAll(
             [FromQuery] Guid? bookId,
-            [FromQuery, Range(1, 1000000)] int page = 1,
-            [FromQuery, Range(1, 100)] int pageSize = 20)
+            [FromQuery] PaginationQuery pagination)
         {
-            var result = await _service.GetAllAsync(bookId, page, pageSize);
-            return Ok(new { total = result.Total, page, pageSize, items = result.Items });
+            var result = await _service.GetAllAsync(bookId, pagination.PageNumber, pagination.PageSize);
+            return Ok(PaginationResult.Create(result.Items, result.Total, pagination));
         }
 
         [HttpGet("{id:guid}")]

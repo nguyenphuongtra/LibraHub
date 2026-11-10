@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using LibraryManagementSystem_BE.Data;
 using LibraryManagementSystem_BE.DTOs.Finance;
+using LibraryManagementSystem_BE.DTOs.Common;
 using LibraryManagementSystem_BE.Services.Finance;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,15 +13,16 @@ namespace LibraryManagementSystem_BE.Controllers;
 public class FinesController(FinanceService service) : FinanceControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> GetAll(Guid? userId = null, Guid? borrowingDetailId = null, string? status = null, int page = 1, int pageSize = 20)
+    public async Task<IActionResult> GetAll([FromQuery] PaginationQuery pagination, Guid? userId = null,
+        Guid? borrowingDetailId = null, string? status = null)
     {
-        ValidatePage(page, pageSize);
         var query = service.FineQuery(ReaderScope(userId));
         if (borrowingDetailId.HasValue) query = query.Where(x => x.BorrowingDetailId == borrowingDetailId);
         if (status != null) query = query.Where(x => x.Status == status);
         var total = await query.CountAsync();
-        var items = await query.OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-        return Ok(new { total, page, pageSize, items = items.Select(FinanceService.Map) });
+        var items = await query.OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id)
+            .Skip((pagination.PageNumber - 1) * pagination.PageSize).Take(pagination.PageSize).ToListAsync();
+        return Ok(PaginationResult.Create(items.Select(FinanceService.Map), total, pagination));
     }
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetById(Guid id) => Ok(FinanceService.Map(await service.FineQuery(ReaderScope()).SingleOrDefaultAsync(x => x.Id == id)
