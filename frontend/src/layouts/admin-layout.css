@@ -7,6 +7,7 @@
 .admin-sidebar-brand{padding:22px 20px;border-bottom:1px solid var(--admin-border);display:flex;align-items:center;justify-content:space-between;min-height:80px}
 .admin-sidebar-brand .lh-brand-copy strong{font-size:12px}.admin-sidebar-brand .lh-brand-copy small{font-size:10px}
 .admin-sidebar-caption{padding:24px 22px 8px;font-size:11px;font-weight:800;letter-spacing:.12em;color:#005bac}
+.admin-sidebar nav{display:block;align-items:initial;gap:0;flex-wrap:initial}
 .admin-nav-section{padding:10px 12px}.admin-nav-heading{font-size:10px;font-weight:750;letter-spacing:.1em;color:#9aa6b6;margin:12px 12px 10px}
 .admin-nav-link{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:8px;color:#52637b;font-size:13px;font-weight:600;margin-bottom:3px}
 .admin-nav-link>span:first-child{display:grid;place-items:center;width:22px;font-size:19px;line-height:1.1}
@@ -15,7 +16,7 @@
 .admin-nav-link.is-disabled{color:#94a0b0;cursor:not-allowed}.admin-nav-link small{font-size:10px;margin-left:auto;color:#9ca7b4;font-weight:400}
 .admin-sidebar-bottom{margin-top:auto;padding:22px;display:flex;flex-direction:column;gap:18px;border-top:1px solid var(--admin-border);color:#9ca7b4;font-size:11px}
 .admin-public-link{color:#005bac;font-size:13px;font-weight:650}
-.admin-workspace{flex:1;min-width:0}.admin-topbar{height:72px;background:#fff;border-bottom:1px solid var(--admin-border);display:flex;align-items:center;justify-content:space-between;padding:0 32px;gap:14px}
+.admin-workspace{flex:1;min-width:0}.admin-topbar{height:72px;background:#fff;border-bottom:1px solid var(--admin-border);display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;padding:0 32px;gap:14px}
 .admin-topbar-title{font-weight:650;color:#617089}.admin-topbar-title span{color:#b9c3d0;padding:0 12px}.admin-topbar-title strong{color:#1a293c}
 .admin-topbar-right{display:flex;align-items:center;gap:12px}.admin-role-tag{background:#edf5ff;color:#005bac;padding:5px 10px;border-radius:20px;font-size:11px;font-weight:700}
 .admin-user-circle{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#dbeafe;color:#005bac;font-weight:800}.admin-user-name{max-width:165px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
