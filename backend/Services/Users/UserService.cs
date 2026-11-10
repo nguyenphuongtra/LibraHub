@@ -1,3 +1,4 @@
+using LibraryManagementSystem_BE.DTOs.Common;
 using LibraryManagementSystem_BE.DTOs.Users;
 using LibraryManagementSystem_BE.Models;
 using LibraryManagementSystem_BE.Repositories;
@@ -16,10 +17,25 @@ namespace LibraryManagementSystem_BE.Services
             _passwordHasher = passwordHasher;
         }
 
-        public async Task<(IEnumerable<UserResponseDto> Items, int Total)> GetAllAsync(int page = 1, int pageSize = 20)
+        // public async Task<(IEnumerable<UserResponseDto> Items, int Total)> GetAllAsync(int page = 1, int pageSize = 20)
+        // {
+        //     var (users, total) = await _userRepository.GetAllAsync(page, pageSize);
+        //     return (users.Select(MapToResponseDto), total);
+        // }
+        public async Task<PagedResult<UserResponseDto>> GetAllAsync(UserQueryParameters queryParams)
         {
-            var (users, total) = await _userRepository.GetAllAsync(page, pageSize);
-            return (users.Select(MapToResponseDto), total);
+            var pagedUsers = await _userRepository.GetAllAsync(queryParams);
+
+            // Map danh sách Entity sang DTO
+            var mappedItems = pagedUsers.Items.Select(MapToResponseDto).ToList();
+
+            // Trả về PagedResult chứa DTO
+            return new PagedResult<UserResponseDto>(
+                mappedItems,
+                pagedUsers.TotalCount,
+                pagedUsers.PageNumber,
+                pagedUsers.PageSize
+            );
         }
 
         public async Task<UserResponseDto?> GetByIdAsync(Guid id)
