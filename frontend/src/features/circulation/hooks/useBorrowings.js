@@ -50,21 +50,11 @@ export function formatBorrowingCode(borrowing) {
 export function useRenewBorrowing() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ borrowing, extendDays = 7 }) => {
-      const currentDue = parseLocalMidnight(borrowing.dueDate) || new Date();
-      const nextDue = new Date(currentDue);
-      nextDue.setDate(nextDue.getDate() + extendDays);
-      const yyyy = nextDue.getFullYear();
-      const mm = String(nextDue.getMonth() + 1).padStart(2, '0');
-      const dd = String(nextDue.getDate()).padStart(2, '0');
-      const nextDueStr = `${yyyy}-${mm}-${dd}`;
-
-      return borrowingsApi.update(borrowing.id, {
-        dueDate: nextDueStr,
-        status: borrowing.status || 'Borrowed',
-        note: borrowing.note || null,
-      });
-    },
+    mutationFn: async ({ borrowing, bookCopyId = null, note = null }) =>
+      borrowingsApi.requestRenewal(borrowing.id, {
+        bookCopyId,
+        note,
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['borrowings'] });
     },
@@ -237,12 +227,18 @@ export function useMyBorrowings() {
           };
         });
 
+        const isRenewalRequested = Boolean(
+          borrowing.note &&
+            String(borrowing.note).toUpperCase().includes('[YÊU CẦU GIA HẠN]'),
+        );
+
         return {
           ...borrowing,
           code: formatBorrowingCode(borrowing),
           librarianDisplayName,
           daysDiff: ticketDaysDiff,
           statusKey,
+          isRenewalRequested,
           details,
         };
       })
@@ -314,6 +310,7 @@ export function useMyBorrowings() {
               null,
             maxBorrowDays:
               matchedPolicy?.maxBorrowDays ??
+              matchedPolicy?.borrowDays ??
               matchedMembership?.maxBorrowDays ??
               null,
             maxRenewals:

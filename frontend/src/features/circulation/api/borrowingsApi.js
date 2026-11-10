@@ -21,4 +21,11 @@ export const borrowingsApi = {
         payload,
       )
     ).data.data,
+  requestRenewal: async (id, payload = {}) =>
+    (
+      await api.post(
+        `/api/Borrowings/${encodeURIComponent(id)}/renew-request`,
+        payload,
+      )
+    ).data.data,
 };

@@ -12,6 +12,7 @@ namespace LibraryManagementSystem_BE.Services
         Task<BorrowingResponseDto> CreateAsync(BorrowingCreateDto dto);
         Task<BorrowingResponseDto> UpdateAsync(Guid id, BorrowingUpdateDto dto);
         Task<BorrowingResponseDto> ReturnAsync(Guid id, Guid bookCopyId, Guid librarianId, BorrowingReturnDto dto);
+        Task<BorrowingResponseDto> RequestRenewalAsync(Guid id, Guid requesterId, bool isMember, BorrowingRenewRequestDto? dto);
         Task DeleteAsync(Guid id);
     }
 }

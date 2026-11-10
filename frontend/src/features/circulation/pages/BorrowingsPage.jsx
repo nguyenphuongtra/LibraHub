@@ -116,20 +116,21 @@ export default function BorrowingsPage() {
     setFeedback(null);
     setRenewingTicketId(borrowing.id);
     try {
-      await renewMutation.mutateAsync({ borrowing, extendDays: 7 });
+      await renewMutation.mutateAsync({
+        borrowing,
+        bookCopyId: detail?.bookCopyId || null,
+      });
       const title = detail?.book?.title || borrowing.code;
       setFeedback({
         type: 'success',
-        message: `Đã gửi yêu cầu gia hạn thành công cho "${title}".`,
+        message: `Đã gửi yêu cầu gia hạn cho "${title}". Vui lòng chờ thủ thư phê duyệt.`,
       });
     } catch (err) {
-      const status = err?.response?.status;
       const apiMsg =
         err?.response?.data?.message ||
         err?.response?.data?.title ||
-        (status === 403
-          ? 'Chức năng gia hạn trực tuyến cần xác nhận từ thủ thư. Vui lòng liên hệ quầy thư viện để gia hạn phiếu mượn.'
-          : err?.message || 'Không thể gia hạn phiếu mượn lúc này.');
+        err?.message ||
+        'Không thể gửi yêu cầu gia hạn lúc này.';
       setFeedback({
         type: 'error',
         message: apiMsg,
@@ -413,11 +414,13 @@ export default function BorrowingsPage() {
                               'Sách còn tốt, không ghi chú thêm.';
                             const canShowRenewArea = detail.statusKey !== 'returned';
                             const isOverdueDetail = detail.statusKey === 'overdue';
-                            const maxRenewalsLabel =
-                              policySummary?.maxRenewals !== null &&
-                              policySummary?.maxRenewals !== undefined
+                            const isRequested = Boolean(borrowing.isRenewalRequested);
+                            const maxRenewalsLabel = isRequested
+                              ? 'Đang chờ thủ thư phê duyệt'
+                              : policySummary?.maxRenewals !== null &&
+                                  policySummary?.maxRenewals !== undefined
                                 ? `Tối đa ${policySummary.maxRenewals} lần gia hạn`
-                                : 'Gia hạn thêm 7 ngày';
+                                : 'Gửi yêu cầu để thủ thư phê duyệt';
 
                             return (
                               <div key={detail.id} className={styles.detailSubcard}>
@@ -489,10 +492,18 @@ export default function BorrowingsPage() {
                                     <button
                                       type="button"
                                       className={styles.renewBtn}
-                                      disabled={isOverdueDetail || isRenewingThis}
+                                      disabled={
+                                        isOverdueDetail ||
+                                        isRequested ||
+                                        isRenewingThis
+                                      }
                                       onClick={() => handleRenew(borrowing, detail)}
                                     >
-                                      {isRenewingThis ? 'Đang xử lý...' : 'Gia hạn'}
+                                      {isRenewingThis
+                                        ? 'Đang gửi...'
+                                        : isRequested
+                                          ? 'Đã gửi yêu cầu'
+                                          : 'Gia hạn'}
                                     </button>
                                     <span className={styles.renewMeta}>
                                       {maxRenewalsLabel}
