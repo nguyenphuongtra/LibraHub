@@ -125,6 +125,64 @@ public class BorrowingService : IBorrowingService
         return Map(borrowing);
     }
 
+    public async Task<BorrowingResponseDto> RequestRenewalAsync(Guid id, Guid requesterId, bool isMember, BorrowingRenewRequestDto? dto)
+    {
+        var borrowing = await _repository.GetByIdAsync(id) ?? throw new KeyNotFoundException("Borrowing record not found.");
+        if (isMember && borrowing.UserId != requesterId)
+            throw new UnauthorizedAccessException("You can only request renewal for your own borrowings.");
+
+        if (borrowing.Status == "Returned" || borrowing.ReturnDate != null ||
+            (borrowing.Details.Count > 0 && borrowing.Details.All(d => d.ReturnDate != null)))
+            throw new InvalidOperationException("Cannot request renewal for a returned borrowing.");
+
+        if (dto?.BookCopyId is Guid copyId && copyId != Guid.Empty)
+        {
+            var detail = borrowing.Details.SingleOrDefault(d => d.BookCopyId == copyId)
+                ?? throw new KeyNotFoundException("Book copy does not belong to this borrowing.");
+            if (detail.ReturnDate != null)
+                throw new InvalidOperationException("This book copy has already been returned.");
+        }
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        if (borrowing.Status == "Overdue" ||
+            (borrowing.DueDate.HasValue && borrowing.DueDate.Value < today) ||
+            borrowing.Details.Any(d => d.ReturnDate == null && d.DueDate < today))
+            throw new InvalidOperationException("Overdue borrowings cannot be renewed.");
+
+        const string marker = "[YÊU CẦU GIA HẠN]";
+        if (!string.IsNullOrWhiteSpace(borrowing.Note) &&
+            borrowing.Note.Contains(marker, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Yêu cầu gia hạn cho phiếu mượn này đã được gửi và đang chờ thủ thư phê duyệt.");
+
+        var now = DateTime.UtcNow;
+        var customNote = string.IsNullOrWhiteSpace(dto?.Note)
+            ? "Đang chờ thủ thư phê duyệt."
+            : dto.Note.Trim();
+        var requestEntry = $"{marker} {customNote}";
+        var combinedNote = string.IsNullOrWhiteSpace(borrowing.Note)
+            ? requestEntry
+            : $"{borrowing.Note.Trim()} | {requestEntry}";
+        borrowing.Note = combinedNote.Length > 500 ? combinedNote[..500] : combinedNote;
+        borrowing.UpdatedAt = now;
+
+        if (await _context.Users.AnyAsync(u => u.Id == borrowing.LibrarianId && u.DeletedAt == null))
+        {
+            _context.Notifications.Add(new Notification
+            {
+                Id = Guid.NewGuid(),
+                UserId = borrowing.LibrarianId,
+                Type = "RenewRequest",
+                Title = "Yêu cầu gia hạn sách",
+                Content = $"Bạn đọc gửi yêu cầu gia hạn cho phiếu mượn #{borrowing.Id.ToString()[..8].ToUpper()}.",
+                IsRead = false,
+                CreatedAt = now
+            });
+        }
+
+        await _context.SaveChangesAsync();
+        return Map(borrowing);
+    }
+
     public async Task<BorrowingResponseDto> UpdateAsync(Guid id, BorrowingUpdateDto dto)
     {
         var borrowing = await _repository.GetByIdAsync(id) ?? throw new KeyNotFoundException("Borrowing record not found.");

@@ -1,8 +1,8 @@
 import { api } from "../../../lib/axios";
 
 export const borrowingsApi = {
-  getAll: async ({ userId } = {}, { signal } = {}) =>
-    (await api.get("/api/Borrowings", { params: { userId }, signal })).data,
+  getAll: async ({ userId, page, pageSize } = {}, { signal } = {}) =>
+    (await api.get("/api/Borrowings", { params: { userId, page, pageSize }, signal })).data,
   getById: async (id, { signal } = {}) =>
     (await api.get(`/api/Borrowings/${encodeURIComponent(id)}`, { signal }))
       .data,
@@ -18,6 +18,13 @@ export const borrowingsApi = {
     (
       await api.post(
         `/api/Borrowings/${encodeURIComponent(id)}/copies/${encodeURIComponent(bookCopyId)}/return`,
+        payload,
+      )
+    ).data.data,
+  requestRenewal: async (id, payload = {}) =>
+    (
+      await api.post(
+        `/api/Borrowings/${encodeURIComponent(id)}/renew-request`,
         payload,
       )
     ).data.data,

@@ -53,6 +53,10 @@ public class BorrowingsController : ControllerBase
     public async Task<IActionResult> Return(Guid id, Guid bookCopyId, BorrowingReturnDto dto) =>
         Ok(new { data = await _service.ReturnAsync(id, bookCopyId, CurrentUserId(), dto) });
 
+    [HttpPost("{id:guid}/renew-request")]
+    public async Task<IActionResult> RequestRenewal(Guid id, [FromBody] BorrowingRenewRequestDto? dto = null) =>
+        Ok(new { data = await _service.RequestRenewalAsync(id, CurrentUserId(), User.IsInRole("Member"), dto) });
+
     [HttpPut("{id:guid}")]
     [Authorize(Roles = "Admin,Librarian")]
     public async Task<IActionResult> Update(Guid id, BorrowingUpdateDto dto) =>
@@ -79,6 +83,7 @@ public sealed class BorrowingErrorsAttribute : ExceptionFilterAttribute
         var status = exception switch
         {
             KeyNotFoundException => 404,
+            UnauthorizedAccessException => 403,
             ArgumentException => 400,
             InvalidOperationException => 409,
             DbUpdateConcurrencyException => 409,

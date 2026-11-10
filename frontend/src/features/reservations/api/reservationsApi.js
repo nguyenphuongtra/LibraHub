@@ -1,8 +1,8 @@
 import { api } from '../../../lib/axios';
 
 export const reservationsApi = {
-  getAll: async ({ userId, bookId } = {}, { signal } = {}) =>
-    (await api.get('/api/Reservations', { params: { userId, bookId }, signal })).data,
+  getAll: async ({ userId, bookId, page, pageSize } = {}, { signal } = {}) =>
+    (await api.get('/api/Reservations', { params: { userId, bookId, page, pageSize }, signal })).data,
   getById: async (id, { signal } = {}) =>
     (await api.get(`/api/Reservations/${encodeURIComponent(id)}`, { signal })).data,
   create: async (payload) => (await api.post('/api/Reservations', payload)).data.data,
