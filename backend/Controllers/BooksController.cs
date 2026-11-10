@@ -1,4 +1,5 @@
 using LibraryManagementSystem_BE.DTOs.Books;
+using LibraryManagementSystem_BE.DTOs.Common;
 using LibraryManagementSystem_BE.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -23,17 +24,16 @@ namespace LibraryManagementSystem_BE.Controllers
             [FromQuery] string? keyword,
             [FromQuery] Guid? categoryId,
             [FromQuery] Guid? publisherId,
-            [FromQuery, Range(1, 1000000)] int page = 1,
-            [FromQuery, Range(1, 100)] int pageSize = 20)
+            [FromQuery] PaginationQuery pagination)
         {
             var result = await _bookService.GetAllAsync(
                 keyword,
                 categoryId,
                 publisherId,
-                page,
-                pageSize);
+                pagination.PageNumber,
+                pagination.PageSize);
 
-            return Ok(new { total = result.Total, page, pageSize, items = result.Items });
+            return Ok(PaginationResult.Create(result.Items, result.Total, pagination));
         }
 
         [HttpGet("{id:guid}")]

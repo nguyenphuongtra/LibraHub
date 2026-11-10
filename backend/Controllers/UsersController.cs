@@ -1,9 +1,9 @@
 using System.Security.Claims;
+using LibraryManagementSystem_BE.DTOs.Common;
 using LibraryManagementSystem_BE.DTOs.Users;
 using LibraryManagementSystem_BE.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.ComponentModel.DataAnnotations;
 
 namespace LibraryManagementSystem_BE.Controllers
 {
@@ -21,12 +21,10 @@ namespace LibraryManagementSystem_BE.Controllers
 
         [HttpGet]
         [Authorize(Roles = "Admin,Librarian")]
-        public async Task<IActionResult> GetAll(
-            [FromQuery, Range(1, 1000000)] int page = 1,
-            [FromQuery, Range(1, 100)] int pageSize = 20)
+        public async Task<ActionResult<PagedResult<UserResponseDto>>> GetAll([FromQuery] UserQueryParameters queryParams)
         {
-            var result = await _userService.GetAllAsync(page, pageSize);
-            return Ok(new { total = result.Total, page, pageSize, items = result.Items });
+            var result = await _userService.GetAllAsync(queryParams);
+            return Ok(result);
         }
 
         [HttpGet("{id:guid}")]

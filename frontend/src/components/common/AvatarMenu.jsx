@@ -18,6 +18,7 @@ export default function AvatarMenu({ onLogout }) {
     <button className="lh-avatar" type="button" aria-label="Mở menu tài khoản" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen(o => !o)}>{letters}</button>
     {open && <div className="lh-account-dropdown" role="menu">
       <div className="lh-account-intro"><strong>{session?.fullName || 'Bạn đọc'}</strong><small>{session?.email}</small></div>
+      {session?.role === 'Admin' && <Link role="menuitem" to="/admin/dashboard" onClick={() => setOpen(false)}>Quản trị hệ thống</Link>}
       <Link role="menuitem" to="/profile" onClick={() => setOpen(false)}>Hồ sơ cá nhân</Link>
       <Link role="menuitem" to="/borrowings" onClick={() => setOpen(false)}>Sách đang mượn</Link>
       <button role="menuitem" type="button" onClick={() => { setOpen(false); void onLogout(); }}>Đăng xuất</button>
