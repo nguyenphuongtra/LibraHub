@@ -14,7 +14,8 @@ export default function AuthProvider({ children }) {
 
   useEffect(() => {
     let active = true;
-    // Tokens are intentionally memory-only; restore via backend cookie is not available yet.
+    // Restore the session from tab storage before rendering; refresh the access token near expiry.
+    // Backend HttpOnly refresh-token cookies are preferred for production.
     const schedule = () => {
       const current = authSession.get();
       if (!current?.accessTokenExpiresAt || document.visibilityState !== 'visible') return;
