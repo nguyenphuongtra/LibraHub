@@ -51,5 +51,9 @@ export const authSession = {
     listeners.forEach((fn) => fn());
   },
   clear: () => authSession.set(null),
-  subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
+
+  subscribe: (fn) => {
+    listeners.add(fn);
+    return () => listeners.delete(fn);
+  },
 };

@@ -97,7 +97,14 @@ export default function HomePage() {
   }, [apiCategories]);
 
   const shelves = useMemo(() => {
-    const newest = [...books].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    const bookList = Array.isArray(books)
+      ? books
+      : Array.isArray(books?.items)
+        ? books.items
+        : Array.isArray(books?.data)
+          ? books.data
+          : [];
+    const newest = [...bookList].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
     return [
       { title: 'Sách mới nhập', books: newest.slice(0, 4) },
       { title: 'Khám phá nổi bật', books: newest.slice(4, 8) },

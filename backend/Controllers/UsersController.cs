@@ -1,6 +1,8 @@
+
 using System.Security.Claims;
 using LibraryManagementSystem_BE.DTOs.Common;
 using LibraryManagementSystem_BE.DTOs.Users;
+using LibraryManagementSystem_BE.Exceptions;
 using LibraryManagementSystem_BE.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -21,7 +23,8 @@ namespace LibraryManagementSystem_BE.Controllers
 
         [HttpGet]
         [Authorize(Roles = "Admin,Librarian")]
-        public async Task<ActionResult<PagedResult<UserResponseDto>>> GetAll([FromQuery] UserQueryParameters queryParams)
+        public async Task<ActionResult<PagedResult<UserResponseDto>>> GetAll(
+            [FromQuery] UserQueryParameters queryParams)
         {
             var result = await _userService.GetAllAsync(queryParams);
             return Ok(result);
@@ -34,86 +37,72 @@ namespace LibraryManagementSystem_BE.Controllers
                 return Forbid();
 
             var user = await _userService.GetByIdAsync(id);
+
             if (user == null)
-                return NotFound(new { message = "User not found." });
+                throw new NotFoundException("User not found.");
 
             return Ok(user);
         }
 
         [HttpPut("{id:guid}")]
-        public async Task<IActionResult> Update(Guid id, [FromBody] UserUpdateDto dto)
+        public async Task<IActionResult> Update(
+            Guid id,
+            [FromBody] UserUpdateDto dto)
         {
             if (!CanAccessUser(id))
                 return Forbid();
 
-            try
+            var user = await _userService.UpdateAsync(id, dto);
+
+            return Ok(new
             {
-                var user = await _userService.UpdateAsync(id, dto);
-                return Ok(new { message = "User updated successfully.", data = user });
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { message = ex.Message });
-            }
-            catch (InvalidOperationException ex)
-            {
-                return Conflict(new { message = ex.Message });
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
+                message = "User updated successfully.",
+                data = user
+            });
         }
 
         [HttpPut("{id:guid}/change-password")]
-        public async Task<IActionResult> ChangePassword(Guid id, [FromBody] UserChangePasswordDto dto)
+        public async Task<IActionResult> ChangePassword(
+            Guid id,
+            [FromBody] UserChangePasswordDto dto)
         {
             if (!IsCurrentUser(id))
                 return Forbid();
 
-            try
+            var user = await _userService.ChangePasswordAsync(id, dto);
+
+            return Ok(new
             {
-                var user = await _userService.ChangePasswordAsync(id, dto);
-                return Ok(new { message = "Password changed successfully.", data = user });
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { message = ex.Message });
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                return Unauthorized(new { message = ex.Message });
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
+                message = "Password changed successfully.",
+                data = user
+            });
         }
 
         [HttpDelete("{id:guid}")]
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Delete(Guid id)
         {
-            try
+            await _userService.DeleteAsync(id);
+
+            return Ok(new
             {
-                await _userService.DeleteAsync(id);
-                return Ok(new { message = "User deleted successfully." });
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { message = ex.Message });
-            }
+                message = "User deleted successfully."
+            });
         }
 
         private bool CanAccessUser(Guid id)
         {
-            return User.IsInRole("Admin") || User.IsInRole("Librarian") || IsCurrentUser(id);
+            return User.IsInRole("Admin")
+                || User.IsInRole("Librarian")
+                || IsCurrentUser(id);
         }
 
         private bool IsCurrentUser(Guid id)
         {
-            return Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentUserId) &&
-                   currentUserId == id;
+            return Guid.TryParse(
+                User.FindFirstValue(ClaimTypes.NameIdentifier),
+                out var currentUserId
+            ) && currentUserId == id;
         }
     }
 }

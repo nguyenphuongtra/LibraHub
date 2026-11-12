@@ -6,6 +6,7 @@ using LibraryManagementSystem_BE.Services;
 using LibraryManagementSystem_BE.Services.Roles;
 using LibraryManagementSystem_BE.Services.Auth;
 using LibraryManagementSystem_BE.Services.Auth.Interfaces;
+using LibraryManagementSystem_BE.Middlewares;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -132,6 +133,7 @@ builder.Services.AddScoped<LibraryManagementSystem_BE.Services.IFileService, Lib
 
 var app = builder.Build();
 
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 // Swagger
 if (app.Environment.IsDevelopment())
 {
