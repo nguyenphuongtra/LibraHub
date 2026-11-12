@@ -71,7 +71,19 @@ export function serializeCatalogParams(state) {
 /* ---------- Làm giàu dữ liệu sách ---------- */
 
 // Ghép sách với tác giả, điểm đánh giá và tồn kho (các nguồn này tải riêng).
-export function enrichBooks(books, { bookAuthors, reviews, copies }) {
+// API có thể trả mảng hoặc object phân trang { items, total, ... }.
+function toArray(payload) {
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.items)) return payload.items;
+  if (Array.isArray(payload?.data)) return payload.data;
+  return [];
+}
+
+export function enrichBooks(booksPayload, { bookAuthors: authorsPayload, reviews: reviewsPayload, copies: copiesPayload }) {
+  const books = toArray(booksPayload);
+  const bookAuthors = toArray(authorsPayload);
+  const reviews = toArray(reviewsPayload);
+  const copies = copiesPayload === undefined || copiesPayload === null ? null : toArray(copiesPayload);
   const authorsByBook = new Map();
   (bookAuthors ?? []).forEach((link) => {
     const current = authorsByBook.get(link.bookId) ?? [];
