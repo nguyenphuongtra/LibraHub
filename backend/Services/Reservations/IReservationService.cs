@@ -15,6 +15,7 @@ namespace LibraryManagementSystem_BE.Services
         Task<ReservationResponseDto?> GetByIdAsync(Guid id);
         Task<ReservationResponseDto> CreateAsync(ReservationCreateDto dto);
         Task<ReservationResponseDto> UpdateAsync(Guid id, ReservationUpdateDto dto);
+        Task<ReservationResponseDto> CancelAsync(Guid id, Guid? ownerId = null);
         Task DeleteAsync(Guid id);
     }
 }

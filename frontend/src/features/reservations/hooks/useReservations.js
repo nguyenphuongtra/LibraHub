@@ -2,8 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../../hooks/useAuth';
 import { reservationsApi } from '../api/reservationsApi';
 
-// Backend tạo đặt trước với Status = "Waiting"; chỉ trạng thái này còn hiệu lực trong hàng chờ.
-const ACTIVE_STATUS = 'Waiting';
+const ACTIVE_STATUSES = new Set(['Waiting', 'ReadyForPickup']);
 
 const toArray = (payload) =>
   Array.isArray(payload) ? payload : Array.isArray(payload?.items) ? payload.items : [];
@@ -18,7 +17,7 @@ export function useActiveReservationBookIds() {
     select: (reservations) =>
       new Set(
         toArray(reservations)
-          .filter((reservation) => reservation.status === ACTIVE_STATUS)
+          .filter((reservation) => ACTIVE_STATUSES.has(reservation.status))
           .map((reservation) => reservation.bookId),
       ),
   });
@@ -33,7 +32,7 @@ export function useMyReservationForBook(bookId) {
     enabled: isAuthenticated && Boolean(user?.id),
     select: (reservations) =>
       toArray(reservations).find(
-        (reservation) => reservation.bookId === bookId && reservation.status === ACTIVE_STATUS,
+        (reservation) => reservation.bookId === bookId && ACTIVE_STATUSES.has(reservation.status),
       ) ?? null,
   });
 }

@@ -15,8 +15,11 @@ namespace LibraryManagementSystem_BE.Services
         private readonly IBookCopiesRepository _repository;
         private readonly ApplicationDbContext _context;
 
-        public BookCopiesService(IBookCopiesRepository repository, ApplicationDbContext context)
+        private readonly ReservationQueue _queue;
+
+        public BookCopiesService(IBookCopiesRepository repository, ApplicationDbContext context, ReservationQueue queue)
         {
+            _queue = queue;
             _repository = repository;
             _context = context;
         }
@@ -36,8 +39,11 @@ namespace LibraryManagementSystem_BE.Services
 
         public async Task<BookCopyResponseDto> CreateAsync(BookCopyCreateDto dto)
         {
-            if (string.Equals(dto.Status?.Trim(), "Borrowed", StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("Use the borrowing endpoint to check out copies.");
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            await _queue.LockAsync();
+            if (string.Equals(dto.Status?.Trim(), "Borrowed", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(dto.Status?.Trim(), "Reserved", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Borrowed and Reserved states are managed by checkout and reservations.");
             var entity = new BookCopies
             {
                 Id = Guid.NewGuid(),
@@ -54,20 +60,25 @@ namespace LibraryManagementSystem_BE.Services
 
             await _repository.AddAsync(entity);
             await _repository.SaveChangesAsync();
+            await _queue.ProcessAsync(entity.BookId);
+            await transaction.CommitAsync();
 
             return MapToResponseDto(entity);
         }
 
         public async Task<BookCopyResponseDto> UpdateAsync(Guid id, BookCopyUpdateDto dto)
         {
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            await _queue.LockAsync();
             var entity = await _repository.GetByIdAsync(id);
             if (entity == null)
                 throw new KeyNotFoundException("Book copy not found.");
 
-            if (entity.Status == "Borrowed" || await _context.BorrowingDetails.AnyAsync(d => d.BookCopyId == id && d.ReturnDate == null))
-                throw new InvalidOperationException("Return this copy before editing it.");
-            if (string.Equals(dto.Status?.Trim(), "Borrowed", StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("Use the borrowing endpoint to check out copies.");
+            if (entity.Status is "Borrowed" or "Reserved" || await _context.BorrowingDetails.AnyAsync(d => d.BookCopyId == id && d.ReturnDate == null))
+                throw new InvalidOperationException("Return or release this copy before editing it.");
+            if (string.Equals(dto.Status?.Trim(), "Borrowed", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(dto.Status?.Trim(), "Reserved", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Borrowed and Reserved states are managed by checkout and reservations.");
             if (dto.CopyCode != null) entity.CopyCode = dto.CopyCode.Trim();
             if (dto.LocationId.HasValue) entity.LocationId = dto.LocationId.Value;
             if (dto.Status != null) entity.Status = dto.Status.Trim();
@@ -78,21 +89,27 @@ namespace LibraryManagementSystem_BE.Services
 
             await _repository.UpdateAsync(entity);
             await _repository.SaveChangesAsync();
+            await _queue.ProcessAsync(entity.BookId);
+            await transaction.CommitAsync();
 
             return MapToResponseDto(entity);
         }
 
         public async Task DeleteAsync(Guid id)
         {
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            await _queue.LockAsync();
             var entity = await _repository.GetByIdAsync(id);
             if (entity == null)
                 throw new KeyNotFoundException("Book copy not found.");
 
-            if (entity.Status == "Borrowed" || await _context.BorrowingDetails.AnyAsync(d => d.BookCopyId == id && d.ReturnDate == null))
-                throw new InvalidOperationException("Cannot delete a borrowed copy.");
+            if (entity.Status is "Borrowed" or "Reserved" || await _context.BorrowingDetails.AnyAsync(d => d.BookCopyId == id && d.ReturnDate == null))
+                throw new InvalidOperationException("Cannot delete a borrowed or reserved copy.");
             entity.DeletedAt = DateTime.UtcNow;
             await _repository.UpdateAsync(entity);
             await _repository.SaveChangesAsync();
+            await _queue.ProcessAsync(entity.BookId);
+            await transaction.CommitAsync();
         }
 
         private static BookCopyResponseDto MapToResponseDto(BookCopies b)

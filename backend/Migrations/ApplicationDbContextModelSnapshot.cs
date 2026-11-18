@@ -895,6 +895,9 @@ namespace LibraryManagementSystem_BE.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("BookCopyId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("BookId")
                         .HasColumnType("uniqueidentifier");
 
@@ -911,11 +914,20 @@ namespace LibraryManagementSystem_BE.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+                    b.Property<DateTime?>("PickupExpiresAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<int?>("QueuePosition")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("ReservationDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.Property<string>("Status")
                         .HasMaxLength(20)
@@ -929,9 +941,19 @@ namespace LibraryManagementSystem_BE.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BookId");
+                    b.HasIndex("BookCopyId")
+                        .IsUnique()
+                        .HasFilter("[DeletedAt] IS NULL AND [Status] = 'ReadyForPickup' AND [BookCopyId] IS NOT NULL");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("BookId", "QueuePosition")
+                        .IsUnique()
+                        .HasFilter("[DeletedAt] IS NULL AND [Status] = 'Waiting'");
+
+                    b.HasIndex("BookId", "UserId")
+                        .IsUnique()
+                        .HasFilter("[DeletedAt] IS NULL AND [Status] IN ('Waiting', 'ReadyForPickup')");
 
                     b.ToTable("Reservations");
                 });
@@ -1372,6 +1394,11 @@ namespace LibraryManagementSystem_BE.Migrations
 
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.Reservation", b =>
                 {
+                    b.HasOne("LibraryManagementSystem_BE.Models.BookCopies", null)
+                        .WithMany()
+                        .HasForeignKey("BookCopyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("LibraryManagementSystem_BE.Models.Book", "Book")
                         .WithMany()
                         .HasForeignKey("BookId")

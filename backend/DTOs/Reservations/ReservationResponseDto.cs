@@ -4,6 +4,8 @@ namespace LibraryManagementSystem_BE.DTOs.Reservations
 {
     public class ReservationResponseDto
     {
+        public Guid? BookCopyId { get; set; }
+        public DateTime? PickupExpiresAt { get; set; }
         public Guid Id { get; set; }
         public Guid UserId { get; set; }
         public Guid BookId { get; set; }

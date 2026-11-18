@@ -35,6 +35,12 @@ namespace LibraryManagementSystem_BE.Models
 
         public DateTime? DeletedAt { get; set; }
 
+        public Guid? BookCopyId { get; set; }
+        public DateTime? PickupExpiresAt { get; set; }
+
+        [Timestamp]
+        public byte[] RowVersion { get; set; } = Array.Empty<byte>();
+
         // Navigation property
         [ForeignKey(nameof(UserId))]
         public User? User { get; set; }
