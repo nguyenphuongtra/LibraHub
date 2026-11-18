@@ -63,6 +63,17 @@ if (Encoding.UTF8.GetByteCount(jwtSettings.SigningKey) < 32)
 if (jwtSettings.AccessTokenMinutes <= 0 || jwtSettings.RefreshTokenDays <= 0)
     throw new InvalidOperationException("JWT token lifetimes must be positive.");
 
+
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
+
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection(JwtSettings.SectionName));
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -119,6 +130,8 @@ builder.Services.AddScoped<IReviewRepository, ReviewRepository>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
 builder.Services.AddScoped<IReservationRepository, ReservationRepository>();
 builder.Services.AddScoped<IReservationService, ReservationService>();
+builder.Services.AddScoped<ReservationQueue>();
+builder.Services.AddHostedService<ReservationExpiryWorker>();
 builder.Services.AddScoped<IBookCopiesRepository, BookCopiesRepository>();
 builder.Services.AddScoped<IBookCopiesService, BookCopiesService>();
 builder.Services.AddScoped<IBorrowingRepository, BorrowingRepository>();
@@ -127,9 +140,9 @@ builder.Services.AddScoped<IImportDetailRepository, ImportDetailRepository>();
 builder.Services.AddScoped<IImportDetailService, ImportDetailService>();
 builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
-builder.Services.AddScoped<LibraryManagementSystem_BE.Repositories.IFilesRepository, LibraryManagementSystem_BE.Repositories.FilesRepository>();
-builder.Services.AddSingleton<LibraryManagementSystem_BE.Services.IFileStorageService, LibraryManagementSystem_BE.Services.LocalFileStorageService>();
-builder.Services.AddScoped<LibraryManagementSystem_BE.Services.IFileService, LibraryManagementSystem_BE.Services.FileService>();
+builder.Services.AddScoped<IFilesRepository, FilesRepository>();
+builder.Services.AddSingleton<IFileStorageService, LocalFileStorageService>();
+builder.Services.AddScoped<IFileService, FileService>();
 
 var app = builder.Build();
 
@@ -143,6 +156,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 

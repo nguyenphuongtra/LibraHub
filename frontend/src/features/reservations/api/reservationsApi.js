@@ -8,6 +8,8 @@ export const reservationsApi = {
   create: async (payload) => (await api.post('/api/Reservations', payload)).data.data,
   update: async (id, payload) =>
     (await api.put(`/api/Reservations/${encodeURIComponent(id)}`, payload)).data.data,
+  cancel: async (id) =>
+    (await api.post(`/api/Reservations/${encodeURIComponent(id)}/cancel`)).data.data,
   remove: async (id) => {
     await api.delete(`/api/Reservations/${encodeURIComponent(id)}`);
   },

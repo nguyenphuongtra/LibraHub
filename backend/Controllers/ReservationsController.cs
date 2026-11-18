@@ -57,15 +57,8 @@ namespace LibraryManagementSystem_BE.Controllers
             if (User.IsInRole("Member"))
                 dto.UserId = GetCurrentUserId();
 
-            try
-            {
-                var reservation = await _reservationService.CreateAsync(dto);
-                return CreatedAtAction(nameof(GetById), new { id = reservation.Id }, new { message = "Reservation created successfully.", data = reservation });
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
+            var reservation = await _reservationService.CreateAsync(dto);
+            return CreatedAtAction(nameof(GetById), new { id = reservation.Id }, new { message = "Reservation created successfully.", data = reservation });
         }
 
         [HttpPut("{id:guid}")]
@@ -83,6 +76,15 @@ namespace LibraryManagementSystem_BE.Controllers
             }
         }
 
+        [HttpPost("{id:guid}/cancel")]
+        [Authorize(Roles = "Admin,Librarian,Member")]
+        public async Task<IActionResult> Cancel(Guid id)
+        {
+            var reservation = await _reservationService.CancelAsync(id,
+                User.IsInRole("Member") ? GetCurrentUserId() : null);
+            return Ok(new { message = "Reservation cancelled successfully.", data = reservation });
+        }
+
         [HttpDelete("{id:guid}")]
         [Authorize(Roles = "Admin,Librarian")]
         public async Task<IActionResult> Delete(Guid id)
@@ -90,7 +92,7 @@ namespace LibraryManagementSystem_BE.Controllers
             try
             {
                 await _reservationService.DeleteAsync(id);
-                return Ok(new { message = "Reservation deleted successfully." });
+                return Ok(new { message = "Reservation cancelled successfully." });
             }
             catch (KeyNotFoundException ex)
             {

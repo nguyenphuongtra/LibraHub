@@ -14,8 +14,10 @@ public class BorrowingService : IBorrowingService
     private readonly ApplicationDbContext _context;
     private readonly PolicyService _policyService;
     private readonly FinanceService _financeService;
-    public BorrowingService(IBorrowingRepository repository, ApplicationDbContext context, PolicyService policyService, FinanceService financeService)
+    private readonly ReservationQueue _queue;
+    public BorrowingService(IBorrowingRepository repository, ApplicationDbContext context, PolicyService policyService, FinanceService financeService, ReservationQueue queue)
     {
+        _queue = queue;
         _repository = repository;
         _context = context;
         _policyService = policyService;
@@ -49,6 +51,7 @@ public class BorrowingService : IBorrowingService
             throw new ArgumentException("Provide a non-empty list of distinct book copy IDs.");
 
         await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        await _queue.LockAsync();
         await ValidateLibrarian(dto.LibrarianId);
         if (!await _context.Users.AnyAsync(u => u.Id == dto.UserId && u.DeletedAt == null && u.Status == UserStatus.Active))
             throw new ArgumentException("Borrower does not exist or is inactive.");
@@ -57,7 +60,13 @@ public class BorrowingService : IBorrowingService
             .Include(c => c.Book).OrderBy(c => c.Id).ToListAsync();
         if (copies.Count != dto.BookCopyIds.Count)
             throw new KeyNotFoundException("One or more book copies were not found.");
-        if (copies.Any(c => c.DeletedAt != null || c.Status != "Available" || c.Condition == "Damaged" ||
+        foreach (var bookId in copies.Select(c => c.BookId).Distinct().OrderBy(x => x))
+            await _queue.ProcessAsync(bookId);
+        var holds = await _context.Reservations.Where(r => r.DeletedAt == null && r.Status == "ReadyForPickup" &&
+            r.BookCopyId.HasValue && dto.BookCopyIds.Contains(r.BookCopyId.Value)).ToListAsync();
+        if (holds.Any(r => r.UserId != dto.UserId))
+            throw new InvalidOperationException("A selected copy is held for another member.");
+        if (copies.Any(c => c.DeletedAt != null || (c.Status != "Available" && !(c.Status == "Reserved" && holds.Any(r => r.BookCopyId == c.Id && r.UserId == dto.UserId))) || c.Condition is "Damaged" or "Lost" ||
             c.Book == null || c.Book.DeletedAt != null || c.Book.Status != "Active") ||
             await _context.BorrowingDetails.AnyAsync(d => dto.BookCopyIds.Contains(d.BookCopyId) && d.ReturnDate == null))
             throw new InvalidOperationException("One or more book copies are unavailable.");
@@ -88,6 +97,12 @@ public class BorrowingService : IBorrowingService
             copy.Status = "Borrowed";
             copy.UpdatedAt = now;
         }
+        foreach (var hold in holds)
+        {
+            hold.Status = "Fulfilled";
+            hold.QueuePosition = null;
+            hold.UpdatedAt = now;
+        }
         _context.Borrowings.Add(borrowing);
         await _context.SaveChangesAsync();
         await transaction.CommitAsync();
@@ -99,6 +114,7 @@ public class BorrowingService : IBorrowingService
         if (dto.Condition is not ("New" or "Good" or "Worn" or "Damaged" or "Lost"))
             throw new ArgumentException("Invalid return condition.");
         await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        await _queue.LockAsync();
         await ValidateLibrarian(librarianId);
         var borrowing = await _repository.GetByIdAsync(id) ?? throw new KeyNotFoundException("Borrowing record not found.");
         var detail = borrowing.Details.SingleOrDefault(d => d.BookCopyId == bookCopyId)
@@ -121,6 +137,7 @@ public class BorrowingService : IBorrowingService
         borrowing.ReturnDate = borrowing.Status == "Returned" ? now : null;
         borrowing.UpdatedAt = now;
         await _context.SaveChangesAsync();
+        await _queue.ProcessAsync(detail.BookCopy.BookId);
         await transaction.CommitAsync();
         return Map(borrowing);
     }

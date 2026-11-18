@@ -1,4 +1,6 @@
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.SqlClient;
 using LibraryManagementSystem_BE.DTOs.Common;
 using LibraryManagementSystem_BE.Exceptions;
 
@@ -80,6 +82,12 @@ namespace LibraryManagementSystem_BE.Middlewares
         {
             return exception switch
             {
+                DbUpdateConcurrencyException =>
+                    (StatusCodes.Status409Conflict, "Data changed concurrently. Please retry."),
+                DbUpdateException { InnerException: SqlException { Number: 2601 or 2627 } } =>
+                    (StatusCodes.Status409Conflict, "A conflicting record already exists. Please refresh and retry."),
+                SqlException { Number: 51000 or 1205 } =>
+                    (StatusCodes.Status409Conflict, "Inventory is busy. Please retry."),
                 AppException appEx => (appEx.StatusCode, appEx.Message),
                 ArgumentException or InvalidOperationException =>
                     (StatusCodes.Status400BadRequest, exception.Message),

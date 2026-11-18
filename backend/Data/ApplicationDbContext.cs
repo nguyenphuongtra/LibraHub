@@ -161,6 +161,14 @@ namespace LibraryManagementSystem_BE.Data
                 .HasForeignKey(r => r.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            modelBuilder.Entity<Reservation>().HasOne<BookCopies>().WithMany()
+                .HasForeignKey(r => r.BookCopyId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<Reservation>().HasIndex(r => new { r.BookId, r.UserId }).IsUnique()
+                .HasFilter("[DeletedAt] IS NULL AND [Status] IN ('Waiting', 'ReadyForPickup')");
+            modelBuilder.Entity<Reservation>().HasIndex(r => new { r.BookId, r.QueuePosition }).IsUnique()
+                .HasFilter("[DeletedAt] IS NULL AND [Status] = 'Waiting'");
+            modelBuilder.Entity<Reservation>().HasIndex(r => r.BookCopyId).IsUnique()
+                .HasFilter("[DeletedAt] IS NULL AND [Status] = 'ReadyForPickup' AND [BookCopyId] IS NOT NULL");
             // Reservation config
             modelBuilder.Entity<Reservation>()
                 .HasOne(r => r.User)
