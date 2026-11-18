@@ -14,6 +14,7 @@ namespace LibraryManagementSystem_BE.Repositories
             int pageSize = 20);
         Task<Review?> GetByIdAsync(Guid id);
         Task<Review?> GetByUserAndBookAsync(Guid userId, Guid bookId);
+        Task<bool> HasBorrowedBookAsync(Guid userId, Guid bookId);
         Task AddAsync(Review review);
         Task UpdateAsync(Review review);
         Task SaveChangesAsync();

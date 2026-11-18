@@ -60,6 +60,14 @@ namespace LibraryManagementSystem_BE.Repositories
                 .FirstOrDefaultAsync(r => r.UserId == userId && r.BookId == bookId && r.DeletedAt == null);
         }
 
+        public Task<bool> HasBorrowedBookAsync(Guid userId, Guid bookId)
+        {
+            return _context.BorrowingDetails.AnyAsync(d =>
+                d.Borrowing.UserId == userId &&
+                d.Borrowing.DeletedAt == null &&
+                d.BookCopy.BookId == bookId);
+        }
+
         public async Task AddAsync(Review review)
         {
             await _context.Reviews.AddAsync(review);

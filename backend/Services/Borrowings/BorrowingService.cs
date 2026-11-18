@@ -124,6 +124,14 @@ public class BorrowingService : IBorrowingService
         if (detail.BookCopy.DeletedAt != null || detail.BookCopy.Status != "Borrowed")
             throw new InvalidOperationException("Book copy state is inconsistent; reconcile it before returning.");
         var now = DateTime.UtcNow;
+        var pendingRenewals = await _context.RenewalRequests.Where(r => r.BorrowingDetailId == detail.Id && r.Status == "Pending").ToListAsync();
+        foreach (var request in pendingRenewals)
+        {
+            request.Status = "Rejected";
+            request.ReviewedBy = librarianId;
+            request.ReviewedAt = now;
+            request.RejectionReason = "The copy was returned before renewal approval.";
+        }
         detail.ReturnDate = now;
         detail.ReturnedBy = librarianId;
         detail.ConditionOnReturn = dto.Condition;
@@ -146,7 +154,7 @@ public class BorrowingService : IBorrowingService
     {
         var borrowing = await _repository.GetByIdAsync(id) ?? throw new KeyNotFoundException("Borrowing record not found.");
         if (dto.Status != null || dto.ReturnDate.HasValue || dto.DueDate.HasValue)
-            throw new ArgumentException("Only notes can be edited. Use the return endpoint to return copies; renewal is not supported by this endpoint.");
+            throw new ArgumentException("Only notes can be edited. Use the return endpoint to return copies; use the renewal request workflow to extend a due date.");
         if (dto.Note != null) borrowing.Note = dto.Note.Trim();
         borrowing.UpdatedAt = DateTime.UtcNow;
         await _context.SaveChangesAsync();
@@ -184,6 +192,7 @@ public class BorrowingService : IBorrowingService
             BookId = d.BookCopy.BookId,
             CopyCode = d.BookCopy.CopyCode,
             DueDate = d.DueDate,
+            RenewalCount = d.RenewalCount,
             ReturnDate = d.ReturnDate,
             ReturnedBy = d.ReturnedBy,
             ConditionOnBorrow = d.ConditionOnBorrow,

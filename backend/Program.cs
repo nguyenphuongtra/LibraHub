@@ -136,6 +136,7 @@ builder.Services.AddScoped<IBookCopiesRepository, BookCopiesRepository>();
 builder.Services.AddScoped<IBookCopiesService, BookCopiesService>();
 builder.Services.AddScoped<IBorrowingRepository, BorrowingRepository>();
 builder.Services.AddScoped<IBorrowingService, BorrowingService>();
+builder.Services.AddScoped<RenewalService>();
 builder.Services.AddScoped<IImportDetailRepository, ImportDetailRepository>();
 builder.Services.AddScoped<IImportDetailService, ImportDetailService>();
 builder.Services.AddScoped<INotificationRepository, NotificationRepository>();

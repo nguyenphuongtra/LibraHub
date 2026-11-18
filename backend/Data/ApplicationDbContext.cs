@@ -44,12 +44,27 @@ namespace LibraryManagementSystem_BE.Data
 
         public DbSet<LibraryManagementSystem_BE.Models.File> Files => Set<LibraryManagementSystem_BE.Models.File>();
 
+        public DbSet<RenewalRequest> RenewalRequests => Set<RenewalRequest>();
         public DbSet<BorrowingDetail> BorrowingDetails => Set<BorrowingDetail>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
             ConfigureFinance(modelBuilder);
+            modelBuilder.Entity<RenewalRequest>().HasOne(r => r.BorrowingDetail).WithMany()
+                .HasForeignKey(r => r.BorrowingDetailId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<RenewalRequest>().HasOne<User>().WithMany()
+                .HasForeignKey(r => r.ReviewedBy).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<RenewalRequest>().HasIndex(r => r.BorrowingDetailId).IsUnique()
+                .HasFilter("[Status] = 'Pending'");
+            modelBuilder.Entity<RenewalRequest>().HasIndex(r => new { r.Status, r.RequestedAt });
+            modelBuilder.Entity<RenewalRequest>().ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_RenewalRequests_Status", "[Status] IN ('Pending', 'Approved', 'Rejected')");
+                t.HasCheckConstraint("CK_RenewalRequests_Dates", "[RequestedDueDate] > [OriginalDueDate]");
+                t.HasCheckConstraint("CK_RenewalRequests_Review", "([Status] = 'Pending' AND [ReviewedBy] IS NULL AND [ReviewedAt] IS NULL AND [RejectionReason] IS NULL) OR ([Status] = 'Approved' AND [ReviewedBy] IS NOT NULL AND [ReviewedAt] IS NOT NULL AND [RejectionReason] IS NULL) OR ([Status] = 'Rejected' AND [ReviewedBy] IS NOT NULL AND [ReviewedAt] IS NOT NULL AND LEN(LTRIM(RTRIM([RejectionReason]))) > 0 AND [RejectionReason] IS NOT NULL)");
+            });
+            modelBuilder.Entity<BorrowingDetail>().ToTable(t => t.HasCheckConstraint("CK_BorrowingDetails_RenewalCount", "[RenewalCount] >= 0"));
             modelBuilder.Entity<BorrowingDetail>().HasOne(d => d.Borrowing)
                 .WithMany(b => b.Details).HasForeignKey(d => d.BorrowingId).OnDelete(DeleteBehavior.Restrict);
             modelBuilder.Entity<BorrowingDetail>().HasOne(d => d.BookCopy)
@@ -286,7 +301,7 @@ namespace LibraryManagementSystem_BE.Data
                     throw new InvalidOperationException("Audit logs are immutable.");
                 if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted)) continue;
                 if (entry.Entity is User && (entry.State != EntityState.Modified || !entry.Property("MembershipId").IsModified)) continue;
-                if (entry.Entity is not (Membership or BorrowingPolicy or FinePolicy or Fine or FineAssessment or Payment or Borrowing or BorrowingDetail or LibraryManagementSystem_BE.Models.BookCopies or User)) continue;
+                if (entry.Entity is not (Membership or BorrowingPolicy or FinePolicy or Fine or FineAssessment or RenewalRequest or Payment or Borrowing or BorrowingDetail or LibraryManagementSystem_BE.Models.BookCopies or User)) continue;
                 var properties = entry.Properties.Where(x => x.Metadata.Name != "RowVersion" &&
                     (entry.Entity is not User || x.Metadata.Name is "Id" or "MembershipId")).ToList();
                 var action = entry.State.ToString();
