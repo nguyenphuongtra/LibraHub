@@ -304,6 +304,9 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.Property<DateOnly>("DueDate")
                         .HasColumnType("date");
 
+                    b.Property<int>("RenewalCount")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("ReturnDate")
                         .HasColumnType("datetime2");
 
@@ -325,7 +328,10 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.HasIndex("BorrowingId", "BookCopyId")
                         .IsUnique();
 
-                    b.ToTable("BorrowingDetails");
+                    b.ToTable("BorrowingDetails", t =>
+                        {
+                            t.HasCheckConstraint("CK_BorrowingDetails_RenewalCount", "[RenewalCount] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.BorrowingPolicy", b =>
@@ -960,6 +966,70 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.ToTable("RefreshTokens");
                 });
 
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.RenewalRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BorrowingDetailId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("OriginalDueDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("RequestedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("RequestedDueDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ReviewedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BorrowingDetailId")
+                        .IsUnique()
+                        .HasFilter("[Status] = 'Pending'");
+
+                    b.HasIndex("ReviewedBy");
+
+                    b.HasIndex("Status", "RequestedAt");
+
+                    b.ToTable("RenewalRequests", t =>
+                        {
+                            t.HasCheckConstraint("CK_RenewalRequests_Dates", "[RequestedDueDate] > [OriginalDueDate]");
+
+                            t.HasCheckConstraint("CK_RenewalRequests_Review", "([Status] = 'Pending' AND [ReviewedBy] IS NULL AND [ReviewedAt] IS NULL AND [RejectionReason] IS NULL) OR ([Status] = 'Approved' AND [ReviewedBy] IS NOT NULL AND [ReviewedAt] IS NOT NULL AND [RejectionReason] IS NULL) OR ([Status] = 'Rejected' AND [ReviewedBy] IS NOT NULL AND [ReviewedAt] IS NOT NULL AND LEN(LTRIM(RTRIM([RejectionReason]))) > 0 AND [RejectionReason] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_RenewalRequests_Status", "[Status] IN ('Pending', 'Approved', 'Rejected')");
+                        });
+                });
+
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.Reservation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1482,6 +1552,22 @@ namespace LibraryManagementSystem_BE.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.RenewalRequest", b =>
+                {
+                    b.HasOne("LibraryManagementSystem_BE.Models.BorrowingDetail", "BorrowingDetail")
+                        .WithMany()
+                        .HasForeignKey("BorrowingDetailId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LibraryManagementSystem_BE.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("ReviewedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("BorrowingDetail");
                 });
 
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.Reservation", b =>

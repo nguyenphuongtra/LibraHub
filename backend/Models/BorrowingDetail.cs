@@ -8,6 +8,7 @@ public class BorrowingDetail
     public Guid Id { get; set; }
     public Guid BorrowingId { get; set; }
     public Guid BookCopyId { get; set; }
+    public int RenewalCount { get; set; }
     public DateOnly DueDate { get; set; }
     public DateTime? ReturnDate { get; set; }
     public Guid? ReturnedBy { get; set; }

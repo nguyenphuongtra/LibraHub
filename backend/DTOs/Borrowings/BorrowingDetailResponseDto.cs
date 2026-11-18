@@ -7,6 +7,7 @@ public class BorrowingDetailResponseDto
     public Guid BookCopyId { get; set; }
     public Guid BookId { get; set; }
     public string? CopyCode { get; set; }
+    public int RenewalCount { get; set; }
     public DateOnly DueDate { get; set; }
     public DateTime? ReturnDate { get; set; }
     public Guid? ReturnedBy { get; set; }

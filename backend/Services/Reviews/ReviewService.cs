@@ -37,7 +37,9 @@ namespace LibraryManagementSystem_BE.Services
 
         public async Task<ReviewResponseDto> CreateAsync(ReviewCreateDto dto)
         {
-            // Business rule: One user can only review one book once
+            if (!await _reviewRepository.HasBorrowedBookAsync(dto.UserId, dto.BookId))
+                throw new InvalidOperationException("You can only rate books that you have previously borrowed.");
+
             var existing = await _reviewRepository.GetByUserAndBookAsync(dto.UserId, dto.BookId);
             if (existing != null)
                 throw new InvalidOperationException("User has already reviewed this book.");
