@@ -178,6 +178,7 @@ public class BorrowingService : IBorrowingService
         UpdatedAt = b.UpdatedAt,
         Details = b.Details.Select(d => new BorrowingDetailResponseDto
         {
+            PendingFineAssessmentIds = d.FineAssessments.Where(a => a.Status == "Pending").Select(a => a.Id).ToList(),
             Id = d.Id,
             BookCopyId = d.BookCopyId,
             BookId = d.BookCopy.BookId,

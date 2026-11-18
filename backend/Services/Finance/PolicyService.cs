@@ -405,6 +405,9 @@ public class PolicyService(ApplicationDbContext db)
                 "Borrowing limit exceeded.");
         }
 
+        if (await db.FineAssessments.AnyAsync(x => x.Status == "Pending" && x.BorrowingDetail.Borrowing.UserId == userId))
+            throw new InvalidOperationException("Pending return charges must be assessed before borrowing again.");
+
         var hasOutstandingFines = await db.Fines.AnyAsync(x =>
             x.BorrowingDetail.Borrowing.UserId == userId &&
             x.DeletedAt == null &&

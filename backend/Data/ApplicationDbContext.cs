@@ -11,6 +11,7 @@ namespace LibraryManagementSystem_BE.Data
         public DbSet<Membership> Memberships => Set<Membership>();
         public DbSet<BorrowingPolicy> BorrowingPolicies => Set<BorrowingPolicy>();
         public DbSet<FinePolicy> FinePolicies => Set<FinePolicy>();
+        public DbSet<FineAssessment> FineAssessments => Set<FineAssessment>();
         public DbSet<Fine> Fines => Set<Fine>();
         public DbSet<Payment> Payments => Set<Payment>();
         public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
@@ -239,6 +240,19 @@ namespace LibraryManagementSystem_BE.Data
             b.Entity<FinePolicy>().HasOne(x => x.Membership).WithMany().HasForeignKey(x => x.MembershipId).OnDelete(DeleteBehavior.Restrict);
             b.Entity<BorrowingPolicy>().HasIndex(x => new { x.MembershipId, x.EffectiveFrom, x.EffectiveTo });
             b.Entity<FinePolicy>().HasIndex(x => new { x.MembershipId, x.FineType, x.EffectiveFrom, x.EffectiveTo });
+            b.Entity<FineAssessment>().HasOne(x => x.BorrowingDetail).WithMany(x => x.FineAssessments)
+                .HasForeignKey(x => x.BorrowingDetailId).OnDelete(DeleteBehavior.Restrict);
+            b.Entity<FineAssessment>().HasOne<Membership>().WithMany().HasForeignKey(x => x.MembershipId).OnDelete(DeleteBehavior.Restrict);
+            b.Entity<FineAssessment>().HasOne<Fine>().WithMany().HasForeignKey(x => x.FineId).OnDelete(DeleteBehavior.Restrict);
+            b.Entity<FineAssessment>().HasIndex(x => new { x.BorrowingDetailId, x.FineType }).IsUnique();
+            b.Entity<FineAssessment>().HasIndex(x => new { x.Status, x.CreatedAt });
+            b.Entity<FineAssessment>().ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_FineAssessments_Status", "[Status] IN ('Pending', 'Assessed', 'NoCharge')");
+                t.HasCheckConstraint("CK_FineAssessments_Type", "[FineType] IN ('Overdue', 'Damaged', 'Lost')");
+                t.HasCheckConstraint("CK_FineAssessments_OverdueDays", "[OverdueDays] >= 0");
+                t.HasCheckConstraint("CK_FineAssessments_Result", "([Status] = 'Assessed' AND [FineId] IS NOT NULL) OR ([Status] IN ('Pending', 'NoCharge') AND [FineId] IS NULL)");
+            });
             b.Entity<Fine>().HasOne(x => x.BorrowingDetail).WithMany().HasForeignKey(x => x.BorrowingDetailId).OnDelete(DeleteBehavior.Restrict);
             b.Entity<Fine>().HasIndex(x => new { x.BorrowingDetailId, x.FineType }).IsUnique().HasFilter("[DeletedAt] IS NULL");
             b.Entity<Payment>().HasOne(x => x.Fine).WithMany(x => x.Payments).HasForeignKey(x => x.FineId).OnDelete(DeleteBehavior.Restrict);
@@ -272,7 +286,7 @@ namespace LibraryManagementSystem_BE.Data
                     throw new InvalidOperationException("Audit logs are immutable.");
                 if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted)) continue;
                 if (entry.Entity is User && (entry.State != EntityState.Modified || !entry.Property("MembershipId").IsModified)) continue;
-                if (entry.Entity is not (Membership or BorrowingPolicy or FinePolicy or Fine or Payment or Borrowing or BorrowingDetail or LibraryManagementSystem_BE.Models.BookCopies or User)) continue;
+                if (entry.Entity is not (Membership or BorrowingPolicy or FinePolicy or Fine or FineAssessment or Payment or Borrowing or BorrowingDetail or LibraryManagementSystem_BE.Models.BookCopies or User)) continue;
                 var properties = entry.Properties.Where(x => x.Metadata.Name != "RowVersion" &&
                     (entry.Entity is not User || x.Metadata.Name is "Id" or "MembershipId")).ToList();
                 var action = entry.State.ToString();

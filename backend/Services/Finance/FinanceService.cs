@@ -119,6 +119,16 @@ public class FinanceService(ApplicationDbContext db)
             db.Fines.Add(entity);
         }
 
+        var assessment = await db.FineAssessments.SingleOrDefaultAsync(x =>
+            x.BorrowingDetailId == detail.Id && x.FineType == request.FineType && x.Status == "Pending");
+        if (assessment != null)
+        {
+            assessment.Status = "Assessed";
+            assessment.FineId = entity.Id;
+            assessment.Reason = "Manually assessed: " + request.Reason.Trim();
+            if (assessment.Reason.Length > 255) assessment.Reason = assessment.Reason[..255];
+            assessment.UpdatedAt = DateTime.UtcNow;
+        }
         await db.SaveChangesAsync();
         await tx.CommitAsync();
 
@@ -285,6 +295,49 @@ public class FinanceService(ApplicationDbContext db)
         await tx.CommitAsync();
     }
 
+    public IQueryable<FineAssessment> AssessmentQuery(Guid? userId = null) => db.FineAssessments
+        .AsNoTracking().Where(x => !userId.HasValue || x.BorrowingDetail.Borrowing.UserId == userId);
+
+    public async Task<FineAssessment> ResolveAssessment(Guid id, Guid? membershipId = null)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var assessment = await db.FineAssessments.Include(x => x.BorrowingDetail).ThenInclude(x => x.Borrowing)
+            .SingleOrDefaultAsync(x => x.Id == id) ?? throw new KeyNotFoundException("Fine assessment not found.");
+        // Idempotent after successful resolution.
+        if (assessment.Status != "Pending") { await tx.CommitAsync(); return assessment; }
+        if (assessment.MembershipId.HasValue && membershipId.HasValue && assessment.MembershipId != membershipId)
+            throw new ArgumentException("The membership recorded at return cannot be changed.");
+        var policyMembership = assessment.MembershipId ?? membershipId
+            ?? throw new ArgumentException("Specify a membership for this legacy return before assessing its charge.");
+        var policy = await db.FinePolicies.SingleOrDefaultAsync(x => x.MembershipId == policyMembership &&
+            x.FineType == assessment.FineType && x.Status && x.DeletedAt == null &&
+            x.EffectiveFrom <= assessment.AssessmentDate &&
+            (x.EffectiveTo == null || x.EffectiveTo >= assessment.AssessmentDate))
+            ?? throw new InvalidOperationException("Configure a policy effective on the original return date before resolving this assessment.");
+        var amount = policy.FixedAmount + (assessment.FineType == "Overdue" ? policy.AmountPerDay * assessment.OverdueDays : 0);
+        PolicyService.Money(amount, true);
+        if (await db.Fines.AnyAsync(x => x.BorrowingDetailId == assessment.BorrowingDetailId && x.FineType == assessment.FineType && x.DeletedAt == null))
+            throw new InvalidOperationException("A fine already exists; reconcile this assessment before retrying.");
+        assessment.MembershipId = policyMembership;
+        if (amount > 0)
+        {
+            var fine = new Fine
+            {
+                BorrowingDetailId = assessment.BorrowingDetailId, FineType = assessment.FineType,
+                Amount = amount, Reason = $"Assessed from return on {assessment.AssessmentDate:yyyy-MM-dd}; policy {policy.Id}."
+            };
+            db.Fines.Add(fine);
+            assessment.FineId = fine.Id;
+            assessment.Status = "Assessed";
+        }
+        else assessment.Status = "NoCharge";
+        assessment.Reason = $"Resolved using policy {policy.Id} effective on {assessment.AssessmentDate:yyyy-MM-dd}.";
+        assessment.UpdatedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return assessment;
+    }
+
     // Called inside the return transaction.
     // Rates effective on the resolution date apply.
     public async Task AssessReturn(
@@ -330,10 +383,21 @@ public class FinanceService(ApplicationDbContext db)
                     x.DeletedAt == null &&
                     x.EffectiveFrom <= today &&
                     (x.EffectiveTo == null ||
-                     x.EffectiveTo >= today))
-                ?? throw new InvalidOperationException(
-                    $"Configure an effective {type} fine policy " +
-                    "for this borrowing's membership before resolving it.");
+                     x.EffectiveTo >= today));
+
+            if (policy == null)
+            {
+                if (!await db.FineAssessments.AnyAsync(x => x.BorrowingDetailId == detail.Id && x.FineType == type))
+                {
+                    db.FineAssessments.Add(new FineAssessment
+                    {
+                        BorrowingDetailId = detail.Id, BorrowingDetail = detail, FineType = type,
+                        MembershipId = membershipId, AssessmentDate = today, OverdueDays = overdueDays,
+                        Reason = $"Missing effective {type} policy at return; charge requires assessment."
+                    });
+                }
+                continue;
+            }
 
             var amount = policy.FixedAmount +
                 (type == "Overdue"
