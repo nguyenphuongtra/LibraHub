@@ -4,6 +4,7 @@ namespace LibraryManagementSystem_BE.Models;
 
 public class BorrowingDetail
 {
+    public ICollection<FineAssessment> FineAssessments { get; set; } = new List<FineAssessment>();
     public Guid Id { get; set; }
     public Guid BorrowingId { get; set; }
     public Guid BookCopyId { get; set; }

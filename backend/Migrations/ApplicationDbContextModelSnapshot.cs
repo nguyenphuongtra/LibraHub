@@ -488,6 +488,77 @@ namespace LibraryManagementSystem_BE.Migrations
                         });
                 });
 
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.FineAssessment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("AssessmentDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("BorrowingDetailId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("FineId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("FineType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid?>("MembershipId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("OverdueDays")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FineId");
+
+                    b.HasIndex("MembershipId");
+
+                    b.HasIndex("BorrowingDetailId", "FineType")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "CreatedAt");
+
+                    b.ToTable("FineAssessments", t =>
+                        {
+                            t.HasCheckConstraint("CK_FineAssessments_OverdueDays", "[OverdueDays] >= 0");
+
+                            t.HasCheckConstraint("CK_FineAssessments_Result", "([Status] = 'Assessed' AND [FineId] IS NOT NULL) OR ([Status] IN ('Pending', 'NoCharge') AND [FineId] IS NULL)");
+
+                            t.HasCheckConstraint("CK_FineAssessments_Status", "[Status] IN ('Pending', 'Assessed', 'NoCharge')");
+
+                            t.HasCheckConstraint("CK_FineAssessments_Type", "[FineType] IN ('Overdue', 'Damaged', 'Lost')");
+                        });
+                });
+
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.FinePolicy", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1299,6 +1370,27 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.Navigation("BorrowingDetail");
                 });
 
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.FineAssessment", b =>
+                {
+                    b.HasOne("LibraryManagementSystem_BE.Models.BorrowingDetail", "BorrowingDetail")
+                        .WithMany("FineAssessments")
+                        .HasForeignKey("BorrowingDetailId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LibraryManagementSystem_BE.Models.Fine", null)
+                        .WithMany()
+                        .HasForeignKey("FineId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LibraryManagementSystem_BE.Models.Membership", null)
+                        .WithMany()
+                        .HasForeignKey("MembershipId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("BorrowingDetail");
+                });
+
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.FinePolicy", b =>
                 {
                     b.HasOne("LibraryManagementSystem_BE.Models.Membership", "Membership")
@@ -1458,6 +1550,11 @@ namespace LibraryManagementSystem_BE.Migrations
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.Borrowing", b =>
                 {
                     b.Navigation("Details");
+                });
+
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.BorrowingDetail", b =>
+                {
+                    b.Navigation("FineAssessments");
                 });
 
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.Fine", b =>
