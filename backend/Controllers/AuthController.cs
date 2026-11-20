@@ -49,6 +49,31 @@ namespace LibraryManagementSystem_BE.Controllers
             }
         }
 
+        [HttpPost("google")]
+        public async Task<IActionResult> GoogleLogin(
+    GoogleLoginRequestDto request)
+        {
+            try
+            {
+                var result = await _authService.GoogleLoginAsync(request);
+                return Ok(result);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Unauthorized(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { message = ex.Message });
+            }
+            catch (Google.Apis.Auth.InvalidJwtException)
+            {
+                return Unauthorized(new
+                {
+                    message = "Google ID Token is invalid."
+                });
+            }
+        }
         [HttpPost("refresh")]
         public async Task<IActionResult> Refresh(RefreshTokenRequestDto request)
         {
@@ -68,6 +93,7 @@ namespace LibraryManagementSystem_BE.Controllers
             await _reset.RequestAsync(request);
             return Ok(new { message = "If your account exists, a reset link has been sent." });
         }
+
         [HttpPost("reset-password")]
         public async Task<IActionResult> ResetPassword(ResetPasswordRequestDto request)
         {
@@ -75,6 +101,7 @@ namespace LibraryManagementSystem_BE.Controllers
                 return BadRequest(new { message = "Reset link is invalid or expired." });
             return Ok(new { message = "Password changed successfully." });
         }
+
         [HttpPost("revoke")]
         public async Task<IActionResult> Revoke(RefreshTokenRequestDto request)
         {

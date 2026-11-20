@@ -7,6 +7,7 @@ namespace LibraryManagementSystem_BE.Repositories
     public interface IUserRepository
     {
         Task<PagedResult<User>> GetAllAsync(UserQueryParameters queryParams);
+        Task<User?> GetByGoogleSubjectIdAsync(string subjectId);
         Task<User?> GetByIdAsync(Guid id);
         Task<User?> GetByEmailAsync(string email);
         Task<Role?> GetRoleByNameAsync(string name);

@@ -51,6 +51,10 @@ namespace LibraryManagementSystem_BE.Data
         {
             base.OnModelCreating(modelBuilder);
             ConfigureFinance(modelBuilder);
+            modelBuilder.Entity<User>()
+                .HasIndex(u => u.GoogleSubjectId)
+                .IsUnique()
+                .HasFilter("[GoogleSubjectId] IS NOT NULL");
             modelBuilder.Entity<RenewalRequest>().HasOne(r => r.BorrowingDetail).WithMany()
                 .HasForeignKey(r => r.BorrowingDetailId).OnDelete(DeleteBehavior.Restrict);
             modelBuilder.Entity<RenewalRequest>().HasOne<User>().WithMany()

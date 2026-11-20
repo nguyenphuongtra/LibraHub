@@ -14,8 +14,6 @@ export default function AuthProvider({ children }) {
 
   useEffect(() => {
     let active = true;
-    // Restore the session from tab storage before rendering; refresh the access token near expiry.
-    // Backend HttpOnly refresh-token cookies are preferred for production.
     const schedule = () => {
       const current = authSession.get();
       if (!current?.accessTokenExpiresAt || document.visibilityState !== 'visible') return;
@@ -35,6 +33,13 @@ export default function AuthProvider({ children }) {
     authSession.set(result);
     return result;
   }
+  
+  async function googleLogin(idToken) {
+    const result = await authApi.googleLogin(idToken);
+    authSession.set(result);
+    return result;
+  }
+
   async function logout() {
     const refreshToken = authSession.get()?.refreshToken;
     authSession.clear();
@@ -43,6 +48,6 @@ export default function AuthProvider({ children }) {
   }
   return <AuthContext.Provider value={{
     session, user: session ? { id: session.userId, email: session.email, fullName: session.fullName, role: session.role } : null,
-    isAuthenticated: Boolean(session?.accessToken), login, logout,
+    isAuthenticated: Boolean(session?.accessToken), login, googleLogin, logout,
   }}>{children}</AuthContext.Provider>;
 }

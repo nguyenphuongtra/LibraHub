@@ -9,5 +9,6 @@ namespace LibraryManagementSystem_BE.Services.Auth.Interfaces
         Task<LoginResponseDto> LoginAsync(LoginRequestDto request);
         Task<RefreshTokenResponseDto> RefreshAsync(RefreshTokenRequestDto request);
         Task RevokeAsync(RefreshTokenRequestDto request);
+        Task<LoginResponseDto> GoogleLoginAsync(GoogleLoginRequestDto request);
     }
 }
