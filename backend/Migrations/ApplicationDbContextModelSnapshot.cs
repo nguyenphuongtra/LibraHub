@@ -1255,6 +1255,10 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.Property<int>("Gender")
                         .HasColumnType("int");
 
+                    b.Property<string>("GoogleSubjectId")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
                     b.Property<Guid?>("MembershipId")
                         .HasColumnType("uniqueidentifier");
 
@@ -1289,6 +1293,10 @@ namespace LibraryManagementSystem_BE.Migrations
 
                     b.HasIndex("Email")
                         .IsUnique();
+
+                    b.HasIndex("GoogleSubjectId")
+                        .IsUnique()
+                        .HasFilter("[GoogleSubjectId] IS NOT NULL");
 
                     b.HasIndex("MembershipId");
 

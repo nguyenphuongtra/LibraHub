@@ -90,7 +90,11 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ClockSkew = TimeSpan.FromSeconds(30)
         };
     });
-
+builder.Services.Configure<GoogleAuthSettings>(
+    builder.Configuration.GetSection(
+        GoogleAuthSettings.SectionName
+    )
+);
 // Database
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>

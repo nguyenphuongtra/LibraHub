@@ -85,6 +85,13 @@ namespace LibraryManagementSystem_BE.Repositories
             return new PagedResult<User>(items, totalCount, queryParams.PageNumber, queryParams.PageSize);
         }
 
+        public async Task<User?> GetByGoogleSubjectIdAsync(string subjectId)
+        {
+            return await _context.Users
+                .Include(u => u.Role)
+                .FirstOrDefaultAsync(u => u.GoogleSubjectId == subjectId);
+        }
+
         public async Task<User?> GetByIdAsync(Guid id)
         {
             return await _context.Users

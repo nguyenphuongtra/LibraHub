@@ -26,6 +26,9 @@ namespace LibraryManagementSystem_BE.Models
         [Key]
         public Guid Id { get; set; }
 
+        [MaxLength(255)]
+        public string? GoogleSubjectId { get; set; }
+
         [Required]
         public Guid RoleId { get; set; }
 

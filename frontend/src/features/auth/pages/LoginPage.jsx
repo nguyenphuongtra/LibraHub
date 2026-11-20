@@ -4,9 +4,10 @@ import { useAuth } from '../../../hooks/useAuth';
 import ApiError from '../../../components/feedback/ApiError';
 import AuthShell from '../components/AuthShell';
 import '../styles/auth.css';
+import { GoogleLogin } from '@react-oauth/google';
 
 export default function LoginPage() {
-  const { login, isAuthenticated } = useAuth();
+  const { login, googleLogin, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [error, setError] = useState(null);
@@ -27,6 +28,20 @@ export default function LoginPage() {
     } catch (failure) { setError(failure); }
     finally { setPending(false); }
   }
+  async function handleGoogleSuccess(response) {
+    setError(null);
+    setPending(true);
+
+    try {
+      await googleLogin(response.credential);
+
+      navigate(destination, { replace: true });
+    } catch (failure) {
+      setError(failure);
+    } finally {
+      setPending(false);
+    }
+  }
   return <AuthShell registration={false}>
     <div className="auth-eyebrow">CHÀO MỪNG TRỞ LẠI</div>
     <h1>Đăng nhập tài khoản</h1>
@@ -40,6 +55,30 @@ export default function LoginPage() {
       <ApiError error={error} />
       <button className="auth-submit" type="submit" disabled={pending}>{pending ? 'Đang đăng nhập…' : 'Đăng nhập'} <span aria-hidden="true">→</span></button>
     </form>
+    <div className="auth-divider">
+      <span>HOẶC</span>
+    </div>
+
+    <div className="google-login">
+      <GoogleLogin
+        onSuccess={handleGoogleSuccess}
+        onError={() => {
+          setError({
+            response: {
+              status: 400,
+              data: {
+                message: 'Không thể đăng nhập bằng Google.'
+              }
+            }
+          });
+        }}
+        theme="outline"
+        size="large"
+        text="continue_with"
+        shape="rectangular"
+        width="100%"
+      />
+    </div>
     <p className="auth-switch">Chưa có tài khoản? <Link to="/register">Đăng ký thành viên</Link></p>
   </AuthShell>;
 }
