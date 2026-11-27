@@ -6,7 +6,8 @@ const menus = {
     { section: 'QUẢN LÝ THƯ VIỆN', items: [
       { to: '/management/books', label: 'Quản lý sách', symbol: '▤' },
       { to: '/management/book-copies', label: 'Quản lý bản sao', symbol: '▥' },
-      { to: '/management/circulation', label: 'Mượn và trả', symbol: '⇄' },
+      { to: '/management/circulation', label: 'Lập phiếu / Nhận trả', symbol: '⇄' },
+      { to: '/management/borrowings', label: 'Phiếu mượn', symbol: '▤' },
       { to: '/management/reservations', label: 'Đặt trước', symbol: '◷' },
       { to: '/management/members', label: 'Bạn đọc', symbol: '♙' },
       { to: '/management/finance', label: 'Tài chính', symbol: '◇' },
