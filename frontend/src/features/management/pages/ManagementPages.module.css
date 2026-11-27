@@ -28,7 +28,7 @@
   font-size: 13px;
 }
 .eyebrow {
-  color: #005bac;
+  color: #287b50;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -53,8 +53,8 @@
   white-space: nowrap;
 }
 .button {
-  border-color: #005bac;
-  background: #005bac;
+  border-color: #287b50;
+  background: #287b50;
   color: white;
 }
 .button:disabled,
@@ -82,7 +82,7 @@
 .iconAction:hover:not(:disabled) {
   border-color: #9ab8d4;
   background: #f3f8fc;
-  color: #005bac;
+  color: #287b50;
 }
 .iconAction:disabled {
   opacity: 0.45;
@@ -98,7 +98,7 @@
   color: #a62e2e;
 }
 .iconAction:focus-visible {
-  outline: 3px solid #005bac40;
+  outline: 3px solid #287b5040;
   outline-offset: 2px;
 }
 .filters,
@@ -244,9 +244,9 @@
   cursor: pointer;
 }
 .tabs .active {
-  border-color: #005bac;
-  background: #edf6ff;
-  color: #005bac;
+  border-color: #287b50;
+  background: #eaf5ed;
+  color: #287b50;
 }
 .notice {
   padding: 11px 13px;
