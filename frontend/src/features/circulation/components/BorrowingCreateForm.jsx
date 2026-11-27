@@ -1,10 +1,21 @@
 import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import ApiError from '../../../components/feedback/ApiError';
 import { useCreateStaffBorrowing, useStaffBookCopies, useStaffBookSearch, useStaffLocations, useStaffMembers } from '../hooks/useStaffCirculation';
 import { reservationsApi } from '../../reservations/api/reservationsApi';
 import styles from './BorrowingCreateForm.module.css';
 
+const PAGE_SIZE = 50;
 const isActive = (status) => status === 0 || status === 'Active';
+
+async function fetchPages(fetchPage, signal) {
+  const first = await fetchPage(1, signal);
+  const pages = [first];
+  for (let page = 2; page <= (first.totalPages ?? 1); page += 1) {
+    pages.push(await fetchPage(page, signal));
+  }
+  return pages.flatMap((result) => result.items ?? []);
+}
 
 export default function BorrowingCreateForm({ onCreated }) {
   const [step, setStep] = useState(1);
@@ -51,6 +62,9 @@ export default function BorrowingCreateForm({ onCreated }) {
 
   function selectMember(member) {
     setSelectedMember(member);
+    setSelectedBook(null);
+    setBookSearch('');
+    setSelectedCopies({});
     setStep(2);
   }
 
@@ -118,13 +132,13 @@ export default function BorrowingCreateForm({ onCreated }) {
     {step === 2 && <div className={styles.stepBody}>
       <div className={styles.selectedMember}><span>Độc giả đã chọn</span><strong>{selectedMember?.fullName}</strong><small>{selectedMember?.userCode} · {selectedMember?.email}</small><button type="button" onClick={() => setStep(1)}>Đổi độc giả</button></div>
       <label className={styles.field} htmlFor="book-search">Tìm sách theo tên hoặc ISBN
-        <input id="book-search" type="search" value={bookSearch} onChange={(event) => { setBookSearch(event.target.value); setSelectedBook(null); }} placeholder="Nhập ít nhất 2 ký tự" autoComplete="off" />
+        <input id="book-search" type="search" value={bookSearch} onChange={(event) => { setBookSearch(event.target.value); setSelectedBook(null); setSelectedCopies({}); }} placeholder="Nhập ít nhất 2 ký tự" autoComplete="off" />
       </label>
       {booksQuery.isFetching && <div className={styles.loading} role="status">Đang tìm sách…</div>}
       {booksQuery.error && <ApiError error={booksQuery.error} onRetry={() => booksQuery.refetch()} />}
       {!booksQuery.isPending && bookSearch.trim().length >= 2 && !booksQuery.error && (booksQuery.data ?? []).length === 0 && <p className={styles.empty}>Không tìm thấy sách phù hợp.</p>}
       {(booksQuery.data ?? []).length > 0 && <div className={styles.bookResults} aria-label="Kết quả sách">
-        {(booksQuery.data ?? []).slice(0, 20).map((book) => <button type="button" key={book.id} disabled={book.status !== 'Active'} className={selectedBook?.id === book.id ? styles.bookSelected : styles.bookOption} onClick={() => setSelectedBook(book)}><strong>{book.title}</strong><span>ISBN {book.isbn} · {book.status === 'Active' ? 'Đang lưu hành' : `Không khả dụng (${book.status})`}</span></button>)}
+        {(booksQuery.data ?? []).slice(0, 20).map((book) => <button type="button" key={book.id} disabled={book.status !== 'Active'} className={selectedBook?.id === book.id ? styles.bookSelected : styles.bookOption} onClick={() => { if (selectedBook?.id !== book.id) setSelectedCopies({}); setSelectedBook(book); }}><strong>{book.title}</strong><span>ISBN {book.isbn} · {book.status === 'Active' ? 'Đang lưu hành' : `Không khả dụng (${book.status})`}</span></button>)}
       </div>}
       {selectedBook && <div className={styles.copySection}>
         <div className={styles.copyHeading}><strong>Bản sao · {selectedBook.title}</strong><span>{availableCopies.length} bản có thể lập phiếu</span></div>
