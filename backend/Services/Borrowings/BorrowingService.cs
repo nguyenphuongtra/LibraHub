@@ -151,6 +151,66 @@ public class BorrowingService : IBorrowingService
         return Map(borrowing);
     }
 
+    public async Task<BorrowingReturnPreviewResponse> PreviewReturnAsync(Guid id, BorrowingReturnPreviewRequest request)
+    {
+        if (request.Items.Count == 0 || request.Items.Any(item => item.BorrowingDetailId == Guid.Empty) ||
+            request.Items.Select(item => item.BorrowingDetailId).Distinct().Count() != request.Items.Count)
+            throw new ArgumentException("Provide a non-empty list of distinct borrowing detail IDs.");
+        if (request.Items.Any(item => item.Condition is not ("New" or "Good" or "Worn" or "Damaged" or "Lost")))
+            throw new ArgumentException("Invalid return condition.");
+
+        var borrowing = await _repository.GetByIdAsync(id)
+            ?? throw new KeyNotFoundException("Borrowing record not found.");
+        var details = borrowing.Details.Where(detail => request.Items.Any(item => item.BorrowingDetailId == detail.Id)).ToList();
+        if (details.Count != request.Items.Count)
+            throw new KeyNotFoundException("One or more borrowing details do not belong to this borrowing.");
+        if (details.Any(detail => detail.ReturnDate != null))
+            throw new InvalidOperationException("One or more book copies have already been returned.");
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var membershipId = borrowing.MembershipId ?? await _context.Users
+            .Where(user => user.Id == borrowing.UserId)
+            .Select(user => user.MembershipId)
+            .SingleAsync();
+        var result = new BorrowingReturnPreviewResponse();
+        foreach (var detail in details)
+        {
+            var condition = request.Items.Single(item => item.BorrowingDetailId == detail.Id).Condition;
+            var overdueDays = Math.Max(0, today.DayNumber - detail.DueDate.DayNumber);
+            var types = new List<string>();
+            if (overdueDays > 0) types.Add("Overdue");
+            if (condition is "Damaged" or "Lost") types.Add(condition);
+
+            var itemResult = new BorrowingReturnPreviewItemResponse
+            {
+                BorrowingDetailId = detail.Id,
+                OverdueDays = overdueDays
+            };
+            foreach (var type in types)
+            {
+                if (await _context.Fines.AnyAsync(fine => fine.BorrowingDetailId == detail.Id && fine.FineType == type && fine.DeletedAt == null))
+                    continue;
+
+                var policy = await _context.FinePolicies.SingleOrDefaultAsync(policy =>
+                    policy.MembershipId == membershipId && policy.FineType == type && policy.Status && policy.DeletedAt == null &&
+                    policy.EffectiveFrom <= today && (policy.EffectiveTo == null || policy.EffectiveTo >= today));
+                if (policy == null)
+                {
+                    itemResult.RequiresManualAssessment = true;
+                    continue;
+                }
+
+                var amount = policy.FixedAmount + (type == "Overdue" ? policy.AmountPerDay * overdueDays : 0);
+                PolicyService.Money(amount, true);
+                if (amount > 0)
+                    itemResult.Charges.Add(new BorrowingReturnPreviewCharge { FineType = type, Amount = amount });
+            }
+            result.Items.Add(itemResult);
+        }
+
+        return result;
+    }
+
     public async Task<BorrowingResponseDto> UpdateAsync(Guid id, BorrowingUpdateDto dto)
     {
         var borrowing = await _repository.GetByIdAsync(id) ?? throw new KeyNotFoundException("Borrowing record not found.");

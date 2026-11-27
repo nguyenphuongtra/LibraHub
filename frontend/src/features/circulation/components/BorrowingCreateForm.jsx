@@ -1,130 +1,174 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import ApiError from '../../../components/feedback/ApiError';
-import { useCreateStaffBorrowing, useStaffBookCopies, useStaffBookSearch, useStaffLocations, useStaffMembers } from '../hooks/useStaffCirculation';
+import { useCreateStaffBorrowing, useStaffBookCopies, useStaffBookSearch, useStaffMembers } from '../hooks/useStaffCirculation';
 import styles from './BorrowingCreateForm.module.css';
 
 const isActive = (status) => status === 0 || status === 'Active';
+const formatDate = (value) => value ? new Date(`${String(value).slice(0, 10)}T12:00:00`).toLocaleDateString('vi-VN') : 'Backend sẽ tính theo chính sách';
 
 export default function BorrowingCreateForm({ onCreated }) {
-  const [step, setStep] = useState(1);
   const [memberSearch, setMemberSearch] = useState('');
+  const [memberLookupTerm, setMemberLookupTerm] = useState('');
   const [selectedMember, setSelectedMember] = useState(null);
   const [bookSearch, setBookSearch] = useState('');
+  const [bookLookupTerm, setBookLookupTerm] = useState('');
   const [selectedBook, setSelectedBook] = useState(null);
-  const [selectedCopies, setSelectedCopies] = useState({});
+  const [selectedCopies, setSelectedCopies] = useState([]);
   const [note, setNote] = useState('');
-  const membersQuery = useStaffMembers();
-  const booksQuery = useStaffBookSearch(bookSearch);
+  const [createdBorrowing, setCreatedBorrowing] = useState(null);
+  const membersQuery = useStaffMembers(memberLookupTerm);
+  const booksQuery = useStaffBookSearch(bookLookupTerm);
   const copiesQuery = useStaffBookCopies(selectedBook?.id);
-  const locationsQuery = useStaffLocations();
   const create = useCreateStaffBorrowing();
-
-  const members = useMemo(() => {
-    const term = memberSearch.trim().toLowerCase();
-    return (membersQuery.data ?? []).filter((member) => !term || [member.userCode, member.fullName, member.email].some((value) => String(value ?? '').toLowerCase().includes(term)));
-  }, [membersQuery.data, memberSearch]);
-  const locations = useMemo(() => new Map((locationsQuery.data ?? []).map((location) => [location.id, location.code])), [locationsQuery.data]);
+  const members = membersQuery.data?.items ?? [];
+  const books = booksQuery.data ?? [];
   const availableCopies = (copiesQuery.data ?? []).filter((copy) => copy.status === 'Available' && !['Damaged', 'Lost'].includes(copy.condition));
-  const copySelections = Object.values(selectedCopies);
+  const selectedBookCount = new Set(selectedCopies.map((copy) => copy.bookId)).size;
 
-  function selectMember(member) {
-    setSelectedMember(member);
-    setStep(2);
+  function lookupMember(event) {
+    event.preventDefault();
+    const term = memberSearch.trim();
+    if (term.length < 2) return;
+    setSelectedMember(null);
+    setSelectedCopies([]);
+    setCreatedBorrowing(null);
+    setSelectedBook(null);
+    setBookSearch('');
+    setBookLookupTerm('');
+    setMemberLookupTerm(term);
   }
 
-  function toggleCopy(copy) {
-    setSelectedCopies((current) => {
-      if (current[copy.id]) {
-        const next = { ...current };
-        delete next[copy.id];
-        return next;
-      }
-      return { ...current, [copy.id]: {
-        id: copy.id,
-        bookId: copy.bookId,
-        title: selectedBook.title,
-        copyCode: copy.copyCode,
-        locationId: copy.locationId,
-        locationCode: locations.get(copy.locationId),
-      } };
-    });
+  function lookupBook(event) {
+    event.preventDefault();
+    const term = bookSearch.trim();
+    if (term.length < 2 || !selectedMember) return;
+    setSelectedBook(null);
+    setBookLookupTerm(term);
+  }
+
+  function addCopy(copy) {
+    if (!selectedBook || copy.bookId !== selectedBook.id || copy.status !== 'Available' || ['Damaged', 'Lost'].includes(copy.condition)) return;
+    setSelectedCopies((current) => current.some((item) => item.id === copy.id) ? current : [...current, copy]);
+  }
+
+  function removeCopy(copyId) {
+    setSelectedCopies((current) => current.filter((copy) => copy.id !== copyId));
   }
 
   async function confirmCreate() {
-    if (create.isPending || !selectedMember || copySelections.length === 0) return;
+    if (create.isPending || !selectedMember || selectedCopies.length === 0) return;
     try {
       const borrowing = await create.mutateAsync({
         userId: selectedMember.id,
-        bookCopyIds: copySelections.map((copy) => copy.id),
+        bookCopyIds: selectedCopies.map((copy) => copy.id),
         note: note.trim() || null,
       });
+      setCreatedBorrowing(borrowing);
       onCreated(borrowing);
-      setStep(1);
       setMemberSearch('');
+      setMemberLookupTerm('');
       setSelectedMember(null);
       setBookSearch('');
+      setBookLookupTerm('');
       setSelectedBook(null);
-      setSelectedCopies({});
+      setSelectedCopies([]);
       setNote('');
     } catch {
-      // Keep the confirmation step and show the backend's policy or inventory error.
+      // Keep the member and copies so staff can correct the issue or retry.
     }
   }
 
-  return <section className={styles.card} aria-labelledby="create-borrowing-heading">
-    <div className={styles.heading}><div><p className={styles.eyebrow}>QUẦY THỦ THƯ</p><h2 id="create-borrowing-heading">Tạo phiếu mượn</h2></div><span className={styles.selectionCount}>{copySelections.length} bản sao đã chọn</span></div>
-    <ol className={styles.steps} aria-label="Các bước lập phiếu">
-      {[['01', 'Độc giả'], ['02', 'Sách'], ['03', 'Xác nhận']].map(([number, label], index) => <li key={number} className={step === index + 1 ? styles.stepActive : step > index + 1 ? styles.stepDone : ''} aria-current={step === index + 1 ? 'step' : undefined}><span>{number}</span>{label}</li>)}
-    </ol>
+  return <section className={styles.checkoutCard} aria-labelledby="create-borrowing-heading">
+    <header className={styles.checkoutHeading}>
+      <div><p className={styles.checkoutEyebrow}>THỦ THƯ / LẬP PHIẾU MƯỢN</p><h2 id="create-borrowing-heading">Lập phiếu mượn</h2><p>Tra cứu độc giả, chọn sách và xác nhận giao sách.</p></div>
+      <time dateTime={new Date().toISOString()}>{new Date().toLocaleDateString('vi-VN')}</time>
+    </header>
 
-    {step === 1 && <div className={styles.stepBody}>
-      <label className={styles.field} htmlFor="member-search">Tìm độc giả theo mã, tên hoặc email
-        <input id="member-search" type="search" value={memberSearch} onChange={(event) => setMemberSearch(event.target.value)} placeholder="Ví dụ: mã thành viên, tên hoặc email" autoComplete="off" />
-      </label>
-      {membersQuery.error && <ApiError error={membersQuery.error} onRetry={() => membersQuery.refetch()} />}
-      {membersQuery.isPending && <div className={styles.loading} role="status">Đang tải danh sách thành viên…</div>}
-      {!membersQuery.isPending && !membersQuery.error && members.length === 0 && <p className={styles.empty}>Không tìm thấy thành viên phù hợp.</p>}
-      {!membersQuery.isPending && !membersQuery.error && members.length > 0 && <div className={styles.memberResults}>
-        {members.slice(0, 20).map((member) => <article className={styles.memberRow} key={member.id}>
-          <div className={styles.memberInfo}><strong>{member.fullName}</strong><span>{member.userCode} · {member.email}</span><small>{isActive(member.status) ? 'Tài khoản đang hoạt động' : `Tài khoản không hoạt động (${typeof member.status === 'number' ? ['Active', 'Inactive', 'Locked', 'Expired'][member.status] ?? member.status : member.status})`} · {member.membershipId ? 'Đã có Membership' : 'Chưa được gán Membership'}</small></div>
-          <button type="button" className={styles.selectButton} disabled={!isActive(member.status)} onClick={() => selectMember(member)}>{!isActive(member.status) ? 'Không khả dụng' : selectedMember?.id === member.id ? 'Đã chọn' : 'Chọn độc giả'}</button>
-        </article>)}
-      </div>}
-      <p className={styles.policyNote}>Backend sẽ kiểm tra Membership đang hoạt động, policy, giới hạn mượn, sách quá hạn và các điều kiện nghiệp vụ khi xác nhận.</p>
-    </div>}
+    {create.isSuccess && createdBorrowing && <div className={styles.successBanner} role="status">Đã lập phiếu thành công. Hạn trả: {formatDate(createdBorrowing.dueDate)}.</div>}
+    {create.error && <div className={styles.errorBanner}><ApiError error={create.error} /></div>}
 
-    {step === 2 && <div className={styles.stepBody}>
-      <div className={styles.selectedMember}><span>Độc giả đã chọn</span><strong>{selectedMember?.fullName}</strong><small>{selectedMember?.userCode} · {selectedMember?.email}</small><button type="button" onClick={() => setStep(1)}>Đổi độc giả</button></div>
-      <label className={styles.field} htmlFor="book-search">Tìm sách theo tên hoặc ISBN
-        <input id="book-search" type="search" value={bookSearch} onChange={(event) => { setBookSearch(event.target.value); setSelectedBook(null); }} placeholder="Nhập ít nhất 2 ký tự" autoComplete="off" />
-      </label>
-      {booksQuery.isFetching && <div className={styles.loading} role="status">Đang tìm sách…</div>}
-      {booksQuery.error && <ApiError error={booksQuery.error} onRetry={() => booksQuery.refetch()} />}
-      {!booksQuery.isPending && bookSearch.trim().length >= 2 && !booksQuery.error && (booksQuery.data ?? []).length === 0 && <p className={styles.empty}>Không tìm thấy sách phù hợp.</p>}
-      {(booksQuery.data ?? []).length > 0 && <div className={styles.bookResults} aria-label="Kết quả sách">
-        {(booksQuery.data ?? []).slice(0, 20).map((book) => <button type="button" key={book.id} disabled={book.status !== 'Active'} className={selectedBook?.id === book.id ? styles.bookSelected : styles.bookOption} onClick={() => setSelectedBook(book)}><strong>{book.title}</strong><span>ISBN {book.isbn} · {book.status === 'Active' ? 'Đang lưu hành' : `Không khả dụng (${book.status})`}</span></button>)}
-      </div>}
-      {selectedBook && <div className={styles.copySection}>
-        <div className={styles.copyHeading}><strong>Bản sao · {selectedBook.title}</strong><span>{availableCopies.length} bản Available</span></div>
-        {copiesQuery.isPending && <div className={styles.loading} role="status">Đang tải tình trạng bản sao…</div>}
-        {copiesQuery.error && <ApiError error={copiesQuery.error} onRetry={() => copiesQuery.refetch()} />}
-        {!copiesQuery.isPending && !copiesQuery.error && availableCopies.length === 0 && <p className={styles.empty}>Không có bản sao ở trạng thái Available.</p>}
-        {availableCopies.map((copy) => <label key={copy.id} className={styles.copyOption}>
-          <input type="checkbox" checked={Boolean(selectedCopies[copy.id])} onChange={() => toggleCopy(copy)} />
-          <span><strong>{copy.copyCode || 'Chưa có mã bản sao'}</strong><small>{copy.condition || 'Chưa có thông tin tình trạng'}</small></span>
-          <small className={styles.location}>{copy.locationId ? locations.get(copy.locationId) || 'Không có mã vị trí' : 'Chưa gán vị trí'}</small>
-        </label>)}
-      </div>}
-      <div className={styles.stepActions}><button type="button" className={styles.secondaryButton} onClick={() => setStep(1)}>Quay lại</button><button type="button" className={styles.primaryButton} disabled={copySelections.length === 0 || copiesQuery.isPending} onClick={() => setStep(3)}>Tiếp tục · {copySelections.length} bản</button></div>
-    </div>}
+    <div className={styles.checkoutGrid}>
+      <div className={styles.checkoutWorkflow}>
+        <section className={styles.checkoutSection} aria-labelledby="member-lookup-heading">
+          <h3 id="member-lookup-heading"><span>1.</span> Tra cứu độc giả</h3>
+          <form className={styles.lookupForm} onSubmit={lookupMember}>
+            <label className={styles.checkoutField} htmlFor="member-search">Mã thành viên, email hoặc số điện thoại
+              <input id="member-search" type="search" value={memberSearch} onChange={(event) => setMemberSearch(event.target.value)} placeholder="Nhập thông tin độc giả" autoComplete="off" />
+            </label>
+            <button type="submit" className={styles.lookupButton} disabled={memberSearch.trim().length < 2 || membersQuery.isFetching}>Tra cứu</button>
+          </form>
+          <p className={styles.fieldHint}>Nhập tối thiểu 2 ký tự hoặc quét thẻ thành viên rồi nhấn Enter.</p>
+          {membersQuery.isFetching && <p className={styles.queryStatus} role="status">Đang tra cứu độc giả…</p>}
+          {membersQuery.error && <div className={styles.errorInline}><ApiError error={membersQuery.error} onRetry={() => membersQuery.refetch()} /></div>}
+          {memberLookupTerm && !membersQuery.isFetching && !membersQuery.error && members.length === 0 && <p className={styles.emptyInline}>Không tìm thấy độc giả phù hợp.</p>}
+          {members.length > 0 && <div className={styles.memberResults}>
+            {members.map((member) => <article className={`${styles.memberCard} ${selectedMember?.id === member.id ? styles.memberSelected : ''}`} key={member.id}>
+              <div className={styles.memberAvatar} aria-hidden="true">{member.fullName?.trim().charAt(0)?.toLocaleUpperCase() || '?'}</div>
+              <div className={styles.memberDetails}><strong>{member.fullName} · {member.userCode}</strong><span>{member.email}{member.phoneNumber ? ` · ${member.phoneNumber}` : ''}</span><small>{member.membershipId ? 'Đã gán hạng thẻ' : 'Chưa gán hạng thẻ'} · {isActive(member.status) ? 'Tài khoản hoạt động' : `Tài khoản ${typeof member.status === 'number' ? ['đang hoạt động', 'không hoạt động', 'bị khóa', 'hết hạn'][member.status] ?? 'không khả dụng' : member.status}`}</small></div>
+              <button type="button" className={styles.memberSelect} disabled={!isActive(member.status)} onClick={() => { setSelectedMember(member); setSelectedCopies([]); setCreatedBorrowing(null); }}>{selectedMember?.id === member.id ? 'Đã chọn' : 'Chọn'}</button>
+            </article>)}
+          </div>}
+          {selectedMember && <div className={styles.selectedMemberNotice}>Độc giả đang lập phiếu: <strong>{selectedMember.fullName}</strong> · {selectedMember.userCode}<button type="button" onClick={() => { setSelectedMember(null); setSelectedCopies([]); }}>Đổi độc giả</button></div>}
+        </section>
 
-    {step === 3 && <div className={styles.stepBody}>
-      <div className={styles.confirmMember}><span>Độc giả</span><strong>{selectedMember?.fullName}</strong><small>{selectedMember?.userCode} · {selectedMember?.email}</small></div>
-      <div className={styles.confirmCopies}><div className={styles.copyHeading}><strong>Bản sao mượn</strong><span>{copySelections.length} bản</span></div>{copySelections.map((copy) => <div className={styles.confirmCopy} key={copy.id}><strong>{copy.title}</strong><span>{copy.copyCode || 'Chưa có mã'}{copy.locationCode || locations.get(copy.locationId) ? ` · ${copy.locationCode || locations.get(copy.locationId)}` : ''}</span></div>)}</div>
-      <label className={styles.field} htmlFor="borrowing-note">Ghi chú <span className={styles.optional}>Không bắt buộc</span><textarea id="borrowing-note" rows={3} maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Ghi chú cho phiếu mượn" /></label>
-      <p className={styles.policyNote}>Hạn trả sẽ do backend xác định theo policy của Membership. Hệ thống sẽ kiểm tra lại trạng thái bản sao và điều kiện mượn khi tạo phiếu.</p>
-      {create.error && <ApiError error={create.error} />}
-      <div className={styles.stepActions}><button type="button" className={styles.secondaryButton} disabled={create.isPending} onClick={() => setStep(2)}>Quay lại</button><button type="button" className={styles.primaryButton} disabled={create.isPending || !selectedMember || copySelections.length === 0} onClick={confirmCreate}>{create.isPending ? 'Đang tạo phiếu…' : 'Xác nhận tạo phiếu'}</button></div>
-    </div>}
+        <section className={styles.checkoutSection} aria-labelledby="book-search-heading">
+          <h3 id="book-search-heading"><span>2.</span> Tìm và thêm sách vào phiếu</h3>
+          <form className={styles.scanForm} onSubmit={lookupBook}>
+            <label className={styles.checkoutField} htmlFor="book-search">Tên sách hoặc ISBN
+              <input id="book-search" type="search" value={bookSearch} onChange={(event) => setBookSearch(event.target.value)} placeholder={selectedMember ? 'Nhập tên sách hoặc ISBN…' : 'Tra cứu và chọn độc giả trước'} autoComplete="off" disabled={!selectedMember} />
+            </label>
+            <button type="submit" className={styles.scanButton} aria-label="Tìm sách" disabled={!selectedMember || bookSearch.trim().length < 2 || booksQuery.isFetching}>Tìm</button>
+          </form>
+          <p className={styles.fieldHint}>Chọn đầu sách để xem các bản sao còn sẵn. Phiếu mượn sẽ ghi nhận từng bản sao cụ thể.</p>
+          {booksQuery.isFetching && <p className={styles.queryStatus} role="status">Đang tìm sách…</p>}
+          {booksQuery.error && <div className={styles.errorInline}><ApiError error={booksQuery.error} onRetry={() => booksQuery.refetch()} /></div>}
+          {bookLookupTerm && !booksQuery.isFetching && !booksQuery.error && books.length === 0 && <p className={styles.emptyInline}>Không tìm thấy sách phù hợp.</p>}
+          {bookLookupTerm && books.length > 0 && <div className={styles.bookResults} aria-label="Kết quả tìm sách">
+            {books.map((book) => <button type="button" key={book.id} disabled={book.status !== 'Active'} className={selectedBook?.id === book.id ? styles.bookSelected : styles.bookOption} onClick={() => { setSelectedBook(book); setBookSearch(''); setBookLookupTerm(''); }}>
+              <strong>{book.title}</strong><span>ISBN {book.isbn || '—'} · {book.status === 'Active' ? `${book.availableCopies ?? 0} bản còn sẵn` : 'Sách không lưu hành'}</span>
+            </button>)}
+          </div>}
+          {selectedBook && <div className={styles.copyResults}>
+            <div className={styles.copyHeading}><strong>{selectedBook.title}</strong><span>{copiesQuery.isPending ? 'Đang tải bản sao…' : `${availableCopies.length} bản còn sẵn`}</span></div>
+            {copiesQuery.error && <div className={styles.errorInline}><ApiError error={copiesQuery.error} onRetry={() => copiesQuery.refetch()} /></div>}
+            {!copiesQuery.isPending && !copiesQuery.error && availableCopies.length === 0 && <p className={styles.emptyInline}>Đầu sách hiện không có bản sao khả dụng để mượn.</p>}
+            {availableCopies.map((copy) => {
+              const isAdded = selectedCopies.some((selected) => selected.id === copy.id);
+              return <article className={styles.copyResult} key={copy.id}>
+                <div><strong>{copy.copyCode || 'Chưa có mã bản sao'}</strong><span>{copy.locationCode || 'Chưa gán vị trí'} · {copy.condition || 'Chưa rõ tình trạng'}</span></div>
+                <span className={styles.availableBadge}>Còn sẵn</span>
+                <button type="button" className={styles.copyAdd} disabled={isAdded} onClick={() => addCopy(copy)}>{isAdded ? 'Đã thêm' : 'Thêm vào phiếu'}</button>
+              </article>;
+            })}
+            <button type="button" className={styles.addAnotherBook} onClick={() => { setSelectedBook(null); setBookSearch(''); setBookLookupTerm(''); }}>Chọn thêm đầu sách</button>
+          </div>}
+          <div className={styles.selectedCopyList}>
+            <h4>Đã thêm {selectedBookCount} đầu sách · {selectedCopies.length} bản sao</h4>
+            {selectedCopies.length === 0 ? <p className={styles.emptyInline}>Chưa có bản sao nào được thêm.</p> : selectedCopies.map((copy) => <article className={styles.selectedCopy} key={copy.id}>
+              <div><strong>{copy.bookTitle || 'Không có tên sách'}</strong><span>{copy.copyCode || 'Chưa có mã'} · {copy.locationCode || 'Chưa gán vị trí'}</span></div>
+              <button type="button" onClick={() => removeCopy(copy.id)} aria-label={`Xóa ${copy.copyCode || 'bản sao'} khỏi phiếu`}>Xóa</button>
+            </article>)}
+          </div>
+        </section>
+      </div>
+
+      <aside className={styles.checkoutSummary} aria-labelledby="borrowing-summary-heading">
+        <h3 id="borrowing-summary-heading">Tóm tắt phiếu mượn</h3>
+        <span className={styles.draftBadge}>Phiếu mới</span>
+        <dl className={styles.summaryDetails}>
+          <div><dt>Độc giả</dt><dd>{selectedMember ? `${selectedMember.fullName} · ${selectedMember.userCode}` : 'Chưa chọn độc giả'}</dd></div>
+          <div><dt>Ngày mượn</dt><dd>{new Date().toLocaleDateString('vi-VN')}</dd></div>
+          <div><dt>Hạn trả</dt><dd>{createdBorrowing ? formatDate(createdBorrowing.dueDate) : 'Backend xác định theo policy'}</dd></div>
+          <div><dt>Đầu sách trong phiếu</dt><dd><strong>{selectedBookCount}</strong></dd></div>
+          <div><dt>Tổng số bản sao</dt><dd><strong>{selectedCopies.length}</strong></dd></div>
+        </dl>
+        <label className={styles.checkoutField} htmlFor="borrowing-note">Ghi chú
+          <textarea id="borrowing-note" rows={4} maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Ghi chú tình trạng sách hoặc bàn giao" />
+        </label>
+        <span className={styles.noteCount}>{note.length} / 500 ký tự</span>
+        <button type="button" className={styles.confirmButton} disabled={!selectedMember || selectedCopies.length === 0 || create.isPending} onClick={confirmCreate}>{create.isPending ? 'Đang xác nhận…' : 'Xác nhận mượn'}</button>
+        <p className={styles.summaryFootnote}>Hạn trả và các điều kiện thành viên do backend kiểm tra theo chính sách hiện hành.</p>
+      </aside>
+    </div>
   </section>;
 }

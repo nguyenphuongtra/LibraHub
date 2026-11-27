@@ -16,13 +16,12 @@ async function fetchPages(fetchPage, signal) {
   return pages.flatMap((result) => result.items ?? []);
 }
 
-export function useStaffMembers() {
+export function useStaffMembers(searchTerm) {
+  const term = searchTerm.trim();
   return useQuery({
-    queryKey: ['staff-circulation', 'members'],
-    queryFn: ({ signal }) => fetchPages(
-      (pageNumber, pageSignal) => usersApi.getAll({ pageNumber, pageSize: PAGE_SIZE, role: 'Member' }, { signal: pageSignal }),
-      signal,
-    ),
+    queryKey: ['staff-circulation', 'members', term],
+    queryFn: ({ signal }) => usersApi.getAll({ pageNumber: 1, pageSize: 20, role: 'Member', searchTerm: term }, { signal }),
+    enabled: term.length >= 2,
   });
 }
 
@@ -42,7 +41,7 @@ export function useStaffBookCopies(bookId) {
   return useQuery({
     queryKey: ['staff-circulation', 'copies', bookId],
     queryFn: ({ signal }) => fetchPages(
-      (page, pageSignal) => bookCopiesApi.getAll({ bookId, page, pageSize: PAGE_SIZE }, { signal: pageSignal }),
+      (page, pageSignal) => bookCopiesApi.getAll({ bookId, status: 'Available', page, pageSize: PAGE_SIZE }, { signal: pageSignal }),
       signal,
     ),
     enabled: Boolean(bookId),
@@ -89,5 +88,14 @@ export function useReturnBorrowingCopy() {
   return useMutation({
     mutationFn: ({ borrowingId, bookCopyId, payload }) => borrowingsApi.returnCopy(borrowingId, bookCopyId, payload),
     onSuccess: invalidate,
+  });
+}
+
+export function useReturnPreview(borrowingId, items) {
+  return useQuery({
+    queryKey: ['return-preview', borrowingId, items],
+    queryFn: ({ signal }) => borrowingsApi.previewReturn(borrowingId, items, { signal }),
+    enabled: Boolean(borrowingId && items.length),
+    staleTime: 0,
   });
 }

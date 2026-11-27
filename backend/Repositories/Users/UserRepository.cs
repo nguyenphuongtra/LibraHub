@@ -42,7 +42,9 @@ namespace LibraryManagementSystem_BE.Repositories
             {
                 var term = queryParams.SearchTerm.Trim().ToLower();
                 query = query.Where(u => u.FullName.ToLower().Contains(term)
-                                      || u.Email.ToLower().Contains(term));
+                                      || u.Email.ToLower().Contains(term)
+                                      || u.UserCode.ToLower().Contains(term)
+                                      || (u.PhoneNumber != null && u.PhoneNumber.Contains(term)));
             }
 
             // 2. FILTER (Lọc chính xác)
