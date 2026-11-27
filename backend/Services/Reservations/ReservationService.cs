@@ -66,6 +66,7 @@ namespace LibraryManagementSystem_BE.Services
             _context.Reservations.Add(reservation);
             await _context.SaveChangesAsync();
             await _queue.ProcessAsync(dto.BookId);
+            await LoadDisplayReferencesAsync(reservation);
             await transaction.CommitAsync();
             return MapToResponseDto(reservation);
         }
@@ -81,6 +82,7 @@ namespace LibraryManagementSystem_BE.Services
             if (dto.Note != null) reservation.Note = dto.Note.Trim();
             reservation.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
+            await LoadDisplayReferencesAsync(reservation);
             await transaction.CommitAsync();
             return MapToResponseDto(reservation);
         }
@@ -99,6 +101,7 @@ namespace LibraryManagementSystem_BE.Services
             await _queue.ReleaseAsync(reservation, "Cancelled");
             await _context.SaveChangesAsync();
             await _queue.ProcessAsync(reservation.BookId);
+            await LoadDisplayReferencesAsync(reservation);
             await transaction.CommitAsync();
             return MapToResponseDto(reservation);
         }
@@ -106,12 +109,22 @@ namespace LibraryManagementSystem_BE.Services
         // Preserve history and release any held copy through the same cancellation flow.
         public async Task DeleteAsync(Guid id) => await CancelAsync(id);
 
+        private async Task LoadDisplayReferencesAsync(Reservation reservation)
+        {
+            await _context.Entry(reservation).Reference(r => r.Book).LoadAsync();
+            if (reservation.BookCopyId.HasValue)
+                await _context.Entry(reservation).Reference(r => r.BookCopy).LoadAsync();
+        }
+
         private static ReservationResponseDto MapToResponseDto(Reservation r)
         {
             return new ReservationResponseDto
             {
                 Id = r.Id,
                 BookCopyId = r.BookCopyId,
+                BookTitle = r.Book?.Title,
+                CoverImageUrl = r.Book?.CoverImageUrl,
+                CopyCode = r.BookCopy?.CopyCode,
                 PickupExpiresAt = r.PickupExpiresAt,
                 UserId = r.UserId,
                 BookId = r.BookId,

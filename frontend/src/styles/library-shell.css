@@ -1,31 +1,321 @@
-:root{--lh-blue:#005bac;--lh-ink:#0f172a;--lh-muted:#64748b;--lh-border:#e2e8f0;--lh-background:#f8fafc;--lh-radius:8px}
-.lh-shell{min-height:100vh;display:flex;flex-direction:column;background:var(--lh-background);font-family:Inter,system-ui,sans-serif;color:var(--lh-ink)}
-.lh-shell *{box-sizing:border-box}
-.lh-header{background:#fff;border-bottom:1px solid var(--lh-border);padding:0 24px;position:relative;z-index:20}
-.lh-header-inner{max-width:1440px;margin:0 auto;min-height:84px;display:flex;align-items:center;justify-content:space-between;gap:26px}
-.lh-brand{display:flex;gap:12px;align-items:center;text-decoration:none;flex-shrink:0;color:var(--lh-ink)}
-.lh-brand:hover{text-decoration:none}.lh-brand-icon{width:40px;height:40px;border-radius:8px;background:#fff;display:grid;place-items:center;color:var(--lh-blue)}.lh-brand-copy{display:flex;flex-direction:column;gap:1px;white-space:nowrap;line-height:1.35}
-.lh-brand-copy strong{font-size:14px;font-weight:700}.lh-brand-copy small{font-size:12px;color:var(--lh-muted)}
-.lh-nav{display:flex;align-items:center;justify-content:space-around;gap:clamp(14px,2vw,42px);flex:1}
-.lh-nav-link,.lh-login-link{font-size:14px;font-weight:500;color:var(--lh-muted);white-space:nowrap;text-decoration:none}
-.lh-nav-link:hover,.lh-nav-link.is-active,.lh-login-link:hover{color:var(--lh-blue);text-decoration:none}
-.lh-nav-link.is-active{font-weight:650}.lh-header-actions{display:flex;align-items:center;gap:16px;flex-shrink:0}
-.lh-register-link{padding:9px 15px;background:var(--lh-blue);border-radius:6px;color:white!important;text-decoration:none;font-size:13px;font-weight:600}
-.lh-register-link:hover{background:#004886;text-decoration:none}
-.lh-avatar{border:0;border-radius:50%;width:40px;height:40px;background:#eef0ff;color:var(--lh-blue);font-size:14px;font-weight:700;cursor:pointer;display:grid;place-items:center;padding:0}
-.lh-account{position:relative}.lh-account-dropdown{position:absolute;right:0;top:calc(100% + 12px);min-width:230px;padding:8px;background:#fff;border:1px solid var(--lh-border);box-shadow:0 12px 30px #0f172a18;border-radius:8px}
-.lh-account-intro{display:flex;flex-direction:column;padding:10px 12px;border-bottom:1px solid var(--lh-border);margin-bottom:6px;overflow-wrap:anywhere}
-.lh-account-intro strong{font-size:13px}.lh-account-intro small{font-size:12px;color:var(--lh-muted)}
-.lh-account-dropdown>a,.lh-account-dropdown>button{display:block;width:100%;text-align:left;border:0;border-radius:5px;background:transparent;padding:11px 12px;color:var(--lh-ink);font:inherit;font-size:13px;text-decoration:none;cursor:pointer}
-.lh-account-dropdown>a:hover,.lh-account-dropdown>button:hover{background:#eef5fb;color:var(--lh-blue)}
-.lh-menu-toggle,.lh-mobile-auth{display:none}.lh-main{width:100%;max-width:none;margin:0 auto;padding:0;flex:1}
-.lh-layout-errors{max-width:1344px;margin:auto;padding:0 24px}.lh-container{width:min(calc(100% - 48px),1344px);margin-inline:auto}
-.lh-footer{background:transparent;padding:28px 48px}.lh-footer-inner{max-width:1344px;margin:0 auto;display:flex;justify-content:space-between;gap:16px;align-items:center;font-size:12px;color:var(--lh-muted)}
-.lh-footer p{margin:0}.lh-footer a{color:var(--lh-blue);font-size:12px;text-decoration:none}
-.lh-empty{text-align:center;border:1px solid var(--lh-border);border-radius:8px;background:#fff;padding:44px 24px;margin:32px auto;max-width:540px}
-.lh-empty strong{font-size:18px}.lh-empty p{font-size:14px;color:var(--lh-muted)}
-@media(max-width:1180px){.lh-nav{gap:14px}.lh-brand-copy small{display:none}.lh-header-inner{gap:15px}.lh-nav-link{font-size:13px}}
-@media(max-width:920px){.lh-header-inner{min-height:72px}.lh-menu-toggle{display:block;order:3;background:transparent;color:var(--lh-ink);font-size:23px;border:0;cursor:pointer;padding:8px}.lh-header-actions{margin-left:auto}.lh-nav{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;align-items:stretch;gap:0;background:white;padding:12px 24px 22px;box-shadow:0 16px 22px #0f172a14}.lh-nav.is-open{display:flex}.lh-nav-link{padding:13px 8px;font-size:14px}.lh-mobile-auth{display:flex;gap:20px;padding:14px 8px}.lh-login-link,.lh-register-link{display:none}}
-@media(max-width:560px){.lh-header{padding:0 16px}.lh-brand-copy strong{font-size:12px}.lh-brand-icon{width:30px;height:30px}.lh-footer{padding:20px 24px}.lh-footer-inner{flex-direction:column;align-items:flex-start}.lh-container{width:calc(100% - 32px)}}
+:root {
+  --lh-blue: #005bac;
+  --lh-ink: #0f172a;
+  --lh-muted: #64748b;
+  --lh-border: #e2e8f0;
+  --lh-background: #f8fafc;
+  --lh-radius: 8px;
+}
+.lh-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--lh-background);
+  font-family: Inter, system-ui, sans-serif;
+  color: var(--lh-ink);
+}
+.lh-shell * {
+  box-sizing: border-box;
+}
+.lh-header {
+  background: #fff;
+  border-bottom: 1px solid var(--lh-border);
+  padding: 0 24px;
+  position: relative;
+  z-index: 20;
+}
+.lh-header-inner {
+  max-width: 1440px;
+  margin: 0 auto;
+  min-height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 26px;
+}
+.lh-brand {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  text-decoration: none;
+  flex-shrink: 0;
+  color: var(--lh-ink);
+}
+.lh-brand:hover {
+  text-decoration: none;
+}
+.lh-brand-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  color: var(--lh-blue);
+}
+.lh-brand-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  white-space: nowrap;
+  line-height: 1.35;
+}
+.lh-brand-copy strong {
+  font-size: 14px;
+  font-weight: 700;
+}
+.lh-brand-copy small {
+  font-size: 12px;
+  color: var(--lh-muted);
+}
+.lh-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: clamp(14px, 2vw, 42px);
+  flex: 1;
+}
+.lh-nav-link,
+.lh-login-link {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--lh-muted);
+  white-space: nowrap;
+  text-decoration: none;
+}
+.lh-nav-link:hover,
+.lh-nav-link.is-active,
+.lh-login-link:hover {
+  color: var(--lh-blue);
+  text-decoration: none;
+}
+.lh-nav-link.is-active {
+  font-weight: 650;
+}
+.lh-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+}
+.lh-register-link {
+  padding: 9px 15px;
+  background: var(--lh-blue);
+  border-radius: 6px;
+  color: white !important;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+.lh-register-link:hover {
+  background: #004886;
+  text-decoration: none;
+}
+.lh-avatar {
+  border: 0;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  background: #eef0ff;
+  color: var(--lh-blue);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.lh-account {
+  position: relative;
+}
+.lh-account-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 12px);
+  min-width: 230px;
+  padding: 8px;
+  background: #fff;
+  border: 1px solid var(--lh-border);
+  box-shadow: 0 12px 30px #0f172a18;
+  border-radius: 8px;
+}
+.lh-account-intro {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--lh-border);
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
+}
+.lh-account-intro strong {
+  font-size: 13px;
+}
+.lh-account-intro small {
+  font-size: 12px;
+  color: var(--lh-muted);
+}
+.lh-account-dropdown > a,
+.lh-account-dropdown > button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  padding: 11px 12px;
+  color: var(--lh-ink);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.lh-account-dropdown > a:hover,
+.lh-account-dropdown > button:hover {
+  background: #eef5fb;
+  color: var(--lh-blue);
+}
+.lh-menu-toggle,
+.lh-mobile-auth {
+  display: none;
+}
+.lh-main {
+  width: 100%;
+  max-width: none;
+  margin: 0 auto;
+  padding: 0;
+  flex: 1;
+}
+.lh-layout-errors {
+  max-width: 1344px;
+  margin: auto;
+  padding: 0 24px;
+}
+.lh-container {
+  width: min(calc(100% - 48px), 1344px);
+  margin-inline: auto;
+}
+.lh-footer {
+  background: transparent;
+  padding: 28px 48px;
+}
+.lh-footer-inner {
+  max-width: 1344px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--lh-muted);
+}
+.lh-footer p {
+  margin: 0;
+}
+.lh-footer a {
+  color: var(--lh-blue);
+  font-size: 12px;
+  text-decoration: none;
+}
+.lh-empty {
+  text-align: center;
+  border: 1px solid var(--lh-border);
+  border-radius: 8px;
+  background: #fff;
+  padding: 44px 24px;
+  margin: 32px auto;
+  max-width: 540px;
+}
+.lh-empty strong {
+  font-size: 18px;
+}
+.lh-empty p {
+  font-size: 14px;
+  color: var(--lh-muted);
+}
+@media (max-width: 1180px) {
+  .lh-nav {
+    gap: 14px;
+  }
+  .lh-brand-copy small {
+    display: none;
+  }
+  .lh-header-inner {
+    gap: 15px;
+  }
+  .lh-nav-link {
+    font-size: 13px;
+  }
+}
+@media (max-width: 920px) {
+  .lh-header-inner {
+    min-height: 72px;
+  }
+  .lh-menu-toggle {
+    display: block;
+    order: 3;
+    background: transparent;
+    color: var(--lh-ink);
+    font-size: 23px;
+    border: 0;
+    cursor: pointer;
+    padding: 8px;
+  }
+  .lh-header-actions {
+    margin-left: auto;
+  }
+  .lh-nav {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    background: white;
+    padding: 12px 24px 22px;
+    box-shadow: 0 16px 22px #0f172a14;
+  }
+  .lh-nav.is-open {
+    display: flex;
+  }
+  .lh-nav-link {
+    padding: 13px 8px;
+    font-size: 14px;
+  }
+  .lh-mobile-auth {
+    display: flex;
+    gap: 20px;
+    padding: 14px 8px;
+  }
+  .lh-login-link,
+  .lh-register-link {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  .lh-header {
+    padding: 0 16px;
+  }
+  .lh-brand-copy strong {
+    font-size: 12px;
+  }
+  .lh-brand-icon {
+    width: 30px;
+    height: 30px;
+  }
+  .lh-footer {
+    padding: 20px 24px;
+  }
+  .lh-footer-inner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .lh-container {
+    width: calc(100% - 32px);
+  }
+}
 
-.lh-header-inner{width:100%}
+.lh-header-inner {
+  width: 100%;
+}

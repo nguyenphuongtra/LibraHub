@@ -141,7 +141,8 @@ namespace LibraryManagementSystem_BE.Data
                 .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<Book>()
-                .HasIndex(b => b.ISBN);
+                .HasIndex(b => b.ISBN)
+                .IsUnique();
 
             modelBuilder.Entity<Book>()
                 .HasOne(b => b.Category)
@@ -181,7 +182,7 @@ namespace LibraryManagementSystem_BE.Data
                 .HasForeignKey(r => r.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            modelBuilder.Entity<Reservation>().HasOne<BookCopies>().WithMany()
+            modelBuilder.Entity<Reservation>().HasOne(r => r.BookCopy).WithMany()
                 .HasForeignKey(r => r.BookCopyId).OnDelete(DeleteBehavior.Restrict);
             modelBuilder.Entity<Reservation>().HasIndex(r => new { r.BookId, r.UserId }).IsUnique()
                 .HasFilter("[DeletedAt] IS NULL AND [Status] IN ('Waiting', 'ReadyForPickup')");
@@ -227,6 +228,11 @@ namespace LibraryManagementSystem_BE.Data
                 .WithMany()
                 .HasForeignKey(b => b.LocationId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<BookCopies>()
+                .HasIndex(copy => copy.CopyCode)
+                .IsUnique()
+                .HasFilter("[CopyCode] IS NOT NULL");
 
             modelBuilder.Entity<ImportDetail>()
                 .HasOne(d => d.ImportReceipt)

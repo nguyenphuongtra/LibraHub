@@ -1,7 +1,12 @@
-import { createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
 import PublicLayout from '../layouts/PublicLayout';
 import AdminLayout from '../layouts/AdminLayout';
+import StaffLayout from '../layouts/StaffLayout';
 import AdminDashboardPage from '../features/admin/pages/AdminDashboardPage';
+import LibrarianDashboardPage from '../features/staff/pages/LibrarianDashboardPage';
+import BooksManagementPage from '../features/book-management/pages/BooksManagementPage';
+import BookManagementDetailPage from '../features/book-management/pages/BookManagementDetailPage';
+import BookCopiesManagementPage from '../features/book-management/pages/BookCopiesManagementPage';
 import BookListPage from '../features/catalog/pages/BookListPage';
 import BookDetailPage from '../features/catalog/pages/BookDetailPage';
 import LoginPage from '../features/auth/pages/LoginPage';
@@ -11,22 +16,65 @@ import ForgotPasswordPage from '../features/auth/pages/ForgotPasswordPage';
 import ResetPasswordPage from '../features/auth/pages/ResetPasswordPage';
 import FeaturePlaceholder from '../components/common/FeaturePlaceholder';
 import HomePage from '../features/home/pages/HomePage';
+import MyBorrowingsPage from '../features/circulation/pages/MyBorrowingsPage';
+import MyReservationsPage from '../features/reservations/pages/MyReservationsPage';
+import RenewalRequestsPage from '../features/circulation/pages/RenewalRequestsPage';
+import StaffCirculationPage from '../features/circulation/pages/StaffCirculationPage';
+import RoleGuard from '../layouts/RoleGuard';
+import ReservationsManagementPage from '../features/management/pages/ReservationsManagementPage';
+import AcquisitionsManagementPage from '../features/management/pages/AcquisitionsManagementPage';
+import MembersManagementPage from '../features/management/pages/MembersManagementPage';
+import FinanceManagementPage from '../features/management/pages/FinanceManagementPage';
+import RolesManagementPage from '../features/users/pages/RolesManagementPage';
+import AuditLogsPage from '../features/audit/pages/AuditLogsPage';
+import PoliciesManagementPage from '../features/policies/pages/PoliciesManagementPage';
+import AccountsManagementPage from '../features/users/pages/AccountsManagementPage';
 export const router = createBrowserRouter([
   {path:'/login',element:<LoginPage/>},
   {path:'/register',element:<RegisterPage/>},
   {path:'/register/success',element:<RegisterSuccessPage/>},
   {path:'/forgot-password',element:<ForgotPasswordPage/>},
   {path:'/reset-password',element:<ResetPasswordPage/>},
-  {path:'/admin',element:<AdminLayout/>,children:[
-    {path:'dashboard',element:<AdminDashboardPage/>},
-    {index:true,element:<AdminDashboardPage/>},
+  {element:<RoleGuard allowedRoles={['Admin']}/>,children:[
+    {path:'/admin',element:<AdminLayout/>,children:[
+      {index:true,element:<Navigate to="dashboard" replace/>},
+      {path:'dashboard',element:<AdminDashboardPage/>},
+      {path:'roles',element:<RolesManagementPage/>},
+      {path:'accounts',element:<AccountsManagementPage/>},
+      {path:'audit-logs',element:<AuditLogsPage/>},
+      {path:'policies',element:<PoliciesManagementPage/>},
+      {path:'*',element:<p>Không tìm thấy trang quản trị.</p>},
+    ]},
+  ]},
+  {element:<RoleGuard allowedRoles={['Librarian']}/>,children:[
+    {path:'/staff',element:<StaffLayout/>,children:[
+      {index:true,element:<Navigate to="dashboard" replace/>},
+      {path:'dashboard',element:<LibrarianDashboardPage/>},
+      {path:'*',element:<p>Không tìm thấy trang nghiệp vụ.</p>},
+    ]},
+  ]},
+  {element:<RoleGuard allowedRoles={['Admin','Librarian']}/>,children:[
+    {path:'/management',element:<StaffLayout/>,children:[
+      {index:true,element:<Navigate to="circulation" replace/>},
+      {path:'circulation',element:<StaffCirculationPage/>},
+      {path:'renewals',element:<RenewalRequestsPage/>},
+      {path:'books',element:<BooksManagementPage/>},
+      {path:'books/:id',element:<BookManagementDetailPage/>},
+      {path:'book-copies',element:<BookCopiesManagementPage/>},
+      {path:'copies',element:<Navigate to="/management/book-copies" replace/>},
+      {path:'reservations',element:<ReservationsManagementPage/>},
+      {path:'acquisitions',element:<AcquisitionsManagementPage/>},
+      {path:'members',element:<MembersManagementPage/>},
+      {path:'finance',element:<FinanceManagementPage/>},
+      {path:'*',element:<p>Không tìm thấy trang quản lý.</p>},
+    ]},
   ]},
   {element:<PublicLayout/>,children:[
     {path:'/',element:<HomePage/>},
     {path:'/books',element:<BookListPage/>},
     {path:'/books/:id',element:<BookDetailPage/>},
-    {path:'/borrowings',element:<FeaturePlaceholder title="Sách đang mượn"/>},
-    {path:'/reservations',element:<FeaturePlaceholder title="Đặt trước"/>},
+    {path:'/borrowings',element:<MyBorrowingsPage/>},
+    {path:'/reservations',element:<MyReservationsPage/>},
     {path:'/fines',element:<FeaturePlaceholder title="Tiền phạt"/>},
     {path:'/notifications',element:<FeaturePlaceholder title="Thông báo"/>},
     {path:'/profile',element:<FeaturePlaceholder title="Hồ sơ cá nhân"/>},

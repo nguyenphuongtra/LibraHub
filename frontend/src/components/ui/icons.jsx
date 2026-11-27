@@ -69,3 +69,12 @@ export const ListIcon = (props) => (
 export const FilterIcon = (props) => (
   <Svg {...props}><path d="M4 5h16l-6.2 7.4V19l-3.6-1.8v-4.8z" /></Svg>
 );
+export const EditIcon = (props) => (
+  <Svg {...props}><path d="m14 5 5 5M4 20l4.2-.8L19 8.4 15.6 5 4.8 15.8 4 20Z" /><path d="M13.8 6.8 17.2 10" /></Svg>
+);
+export const ViewIcon = (props) => (
+  <Svg {...props}><path d="M2.5 12s3.3-6 9.5-6 9.5 6 9.5 6-3.3 6-9.5 6-9.5-6-9.5-6Z" /><circle cx="12" cy="12" r="2.7" /></Svg>
+);
+export const DeleteIcon = (props) => (
+  <Svg {...props}><path d="M4 7h16M10 11v6M14 11v6M5.5 7l.8 13h11.4l.8-13M9 7V4h6v3" /></Svg>
+);

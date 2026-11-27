@@ -1,0 +1,402 @@
+.card {
+  padding: 24px 27px;
+  border: 1px solid #dce8e1;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 8px 24px #163d2908;
+}
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.eyebrow {
+  margin: 0;
+  color: #39815c;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 1.55px;
+}
+.heading h2 {
+  margin: 5px 0 0;
+  color: #183d2d;
+  font:
+    500 24px Georgia,
+    serif;
+}
+.selectionCount {
+  color: #687b73;
+  font-size: 12px;
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 12px;
+  border-bottom: 2px solid #e5ede7;
+  color: #829188;
+  font-size: 12px;
+  font-weight: 650;
+}
+.steps li > span {
+  display: grid;
+  width: 25px;
+  height: 25px;
+  place-items: center;
+  border-radius: 50%;
+  background: #f0f4f1;
+  color: #6d7e73;
+  font-size: 9px;
+}
+.steps .stepActive {
+  border-color: #287b50;
+  color: #236b45;
+}
+.steps .stepActive > span,
+.steps .stepDone > span {
+  background: #287b50;
+  color: #fff;
+}
+.steps .stepDone {
+  border-color: #94c5a2;
+  color: #39815c;
+}
+.stepBody {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #345743;
+  font-size: 12px;
+  font-weight: 650;
+}
+.field input,
+.field textarea {
+  width: 100%;
+  min-height: 43px;
+  padding: 10px 12px;
+  border: 1px solid #d5e1d8;
+  border-radius: 6px;
+  background: #fff;
+  color: #234734;
+  font:
+    400 14px system-ui,
+    sans-serif;
+}
+.field textarea {
+  resize: vertical;
+}
+.field :focus-visible {
+  outline: 2px solid #39815c;
+  outline-offset: 2px;
+}
+.memberResults,
+.bookResults,
+.copySection,
+.confirmCopies {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #e2ebe4;
+  border-radius: 8px;
+}
+.memberRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 14px;
+  border-bottom: 1px solid #edf2ee;
+}
+.memberRow:last-child,
+.bookOption:last-child,
+.bookSelected:last-child {
+  border-bottom: 0;
+}
+.memberInfo {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+.memberInfo strong {
+  color: #284c37;
+  font-size: 13px;
+}
+.memberInfo span {
+  overflow: hidden;
+  color: #64766b;
+  font-size: 11px;
+  text-overflow: ellipsis;
+}
+.memberInfo small {
+  color: #74877a;
+  font-size: 10px;
+}
+.selectButton {
+  min-height: 34px;
+  flex: none;
+  padding: 0 11px;
+  border: 1px solid #287b50;
+  border-radius: 6px;
+  background: #fff;
+  color: #287b50;
+  font:
+    650 11px system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+.selectButton:hover:not(:disabled) {
+  background: #f1f8f2;
+}
+.selectButton:disabled {
+  border-color: #e1e7e2;
+  color: #9aa69e;
+  cursor: not-allowed;
+}
+.policyNote {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 3px solid #89bc98;
+  border-radius: 4px;
+  background: #f3f8f4;
+  color: #607469;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.selectedMember,
+.confirmMember {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px;
+  border: 1px solid #dce8e1;
+  border-radius: 7px;
+  background: #f5f9f5;
+}
+.selectedMember > span,
+.confirmMember > span {
+  color: #829188;
+  font-size: 10px;
+}
+.selectedMember strong,
+.confirmMember strong {
+  color: #284c37;
+  font-size: 13px;
+}
+.selectedMember small,
+.confirmMember small {
+  color: #64766b;
+  font-size: 11px;
+}
+.selectedMember button {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  border: 0;
+  background: transparent;
+  color: #287b50;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.bookResults {
+  max-height: 230px;
+  overflow-y: auto;
+}
+.bookOption,
+.bookSelected {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 13px;
+  border: 0;
+  border-bottom: 1px solid #edf2ee;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+.bookOption strong,
+.bookSelected strong {
+  color: #284c37;
+  font-size: 12px;
+}
+.bookOption span,
+.bookSelected span {
+  color: #75867c;
+  font-size: 10px;
+}
+.bookOption:hover {
+  background: #f6faf7;
+}
+.bookSelected {
+  background: #edf7ef;
+}
+.copyHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px;
+  background: #f4f8f5;
+  color: #345743;
+  font-size: 12px;
+}
+.copyHeading span {
+  color: #6f8276;
+  font-size: 10px;
+}
+.copyOption {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 13px;
+  border-top: 1px solid #edf2ee;
+  cursor: pointer;
+}
+.copyOption input {
+  width: 16px;
+  height: 16px;
+  accent-color: #287b50;
+}
+.copyOption > span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+}
+.copyOption strong {
+  color: #284c37;
+  font-size: 12px;
+}
+.copyOption small {
+  color: #75867c;
+  font-size: 10px;
+}
+.copyOption .location {
+  flex: none;
+  color: #587563;
+}
+.empty,
+.loading {
+  margin: 0;
+  padding: 15px;
+  color: #73847a;
+  font-size: 12px;
+}
+.stepActions {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 3px;
+}
+.primaryButton,
+.secondaryButton {
+  min-height: 40px;
+  padding: 0 15px;
+  border-radius: 7px;
+  font:
+    650 12px system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+.primaryButton {
+  border: 1px solid #287b50;
+  background: #287b50;
+  color: #fff;
+}
+.primaryButton:hover:not(:disabled) {
+  background: #1e633f;
+}
+.primaryButton:disabled {
+  opacity: 0.58;
+  cursor: wait;
+}
+.secondaryButton {
+  border: 1px solid #cfddd2;
+  background: #fff;
+  color: #466453;
+}
+.secondaryButton:hover:not(:disabled) {
+  background: #f3f8f4;
+}
+.secondaryButton:disabled {
+  opacity: 0.58;
+  cursor: wait;
+}
+.optional {
+  color: #8a9990;
+  font-weight: 400;
+}
+.confirmCopies {
+  max-height: 240px;
+  overflow-y: auto;
+}
+.confirmCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 11px 13px;
+  border-top: 1px solid #edf2ee;
+}
+.confirmCopy strong {
+  color: #284c37;
+  font-size: 12px;
+}
+.confirmCopy span {
+  color: #75867c;
+  font-size: 10px;
+}
+@media (max-width: 650px) {
+  .card {
+    padding: 19px 15px;
+  }
+  .heading h2 {
+    font-size: 22px;
+  }
+  .steps {
+    gap: 3px;
+  }
+  .steps li {
+    justify-content: center;
+    flex-direction: column;
+    gap: 4px;
+    padding: 7px 3px;
+    font-size: 10px;
+  }
+  .memberRow {
+    align-items: flex-start;
+  }
+  .selectButton {
+    padding: 0 8px;
+    font-size: 10px;
+  }
+  .copyOption {
+    align-items: flex-start;
+  }
+  .copyOption .location {
+    max-width: 90px;
+    text-align: right;
+  }
+  .stepActions {
+    flex-wrap: wrap;
+  }
+  .stepActions button {
+    flex: 1;
+  }
+}

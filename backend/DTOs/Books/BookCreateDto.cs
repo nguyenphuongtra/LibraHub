@@ -27,6 +27,8 @@ namespace LibraryManagementSystem_BE.DTOs.Books
         [Required]
         public Guid PublisherId { get; set; }
 
+        public List<Guid> AuthorIds { get; set; } = new();
+
         [MaxLength(500), Url]
         public string? CoverImageUrl { get; set; }
 

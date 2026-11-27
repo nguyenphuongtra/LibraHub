@@ -17,7 +17,10 @@ export default function CopiesPanel({
   isAuthenticated,
   locations,
   reservation,
+  reservationLoading = false,
+  canReserve = false,
   reserving,
+  reserveResult,
   reserveError,
   onReserve,
 }) {
@@ -57,6 +60,7 @@ export default function CopiesPanel({
   const showLocation = Boolean(locations);
   const shelf = showLocation ? locations.get(availableCopies[0]?.locationId) : null;
   const position = reservation?.queuePosition;
+  const resultPosition = reserveResult?.queuePosition;
 
   return (
     <section className={styles.panel} aria-labelledby="copies-heading">
@@ -78,6 +82,20 @@ export default function CopiesPanel({
         </div>
       )}
 
+      {reservation?.status === 'ReadyForPickup' && (
+        <div className={`${styles.notice} ${styles.noticeOk}`} role="status">
+          <strong>Sách đã sẵn sàng tại quầy</strong>
+          <p>{reservation.copyCode ? `Bản sao ${reservation.copyCode} · ` : ''}{reservation.pickupExpiresAt ? `Nhận trước ${new Date(reservation.pickupExpiresAt).toLocaleString('vi-VN')}. ` : ''}Mang thẻ thành viên đến quầy để nhận sách.</p>
+        </div>
+      )}
+
+      {reserveResult && !reservation && <div className={`${styles.notice} ${styles.noticeOk}`} role="status">
+        <strong>Đặt trước thành công</strong>
+        <p>{reserveResult.status === 'ReadyForPickup'
+          ? `Sách đã sẵn sàng tại quầy${reserveResult.copyCode ? ` · bản sao ${reserveResult.copyCode}` : ''}${reserveResult.pickupExpiresAt ? ` · nhận trước ${new Date(reserveResult.pickupExpiresAt).toLocaleString('vi-VN')}` : ''}.`
+          : resultPosition != null ? `Vị trí hàng đợi hiện tại: ${resultPosition}.` : 'Yêu cầu đã được ghi nhận.'}</p>
+      </div>}
+
       {total > 0 && available === 0 && (
         <div className={`${styles.notice} ${styles.noticeWait}`}>
           <div>
@@ -90,14 +108,14 @@ export default function CopiesPanel({
                 : 'Đặt trước để được xếp vào hàng đợi khi có bản được trả về.'}
             </p>
           </div>
-          <button
+          {canReserve && <button
             type="button"
             className={styles.reserve}
             onClick={onReserve}
-            disabled={Boolean(reservation) || reserving}
+            disabled={Boolean(reservation) || reservationLoading || reserving}
           >
-            {reservation ? 'Đã đặt trước' : reserving ? 'Đang đặt…' : 'Đặt trước'}
-          </button>
+            {reservation ? 'Đã đặt trước' : reservationLoading ? 'Đang kiểm tra…' : reserving ? 'Đang đặt…' : 'Đặt trước'}
+          </button>}
         </div>
       )}
       <ApiError error={reserveError} />

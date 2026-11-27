@@ -19,7 +19,7 @@ namespace LibraryManagementSystem_BE.Repositories
 
         public async Task<(IEnumerable<Borrowing> Items, int Total)> GetAllAsync(Guid? userId = null, int page = 1, int pageSize = 20)
         {
-            var query = _context.Borrowings.Include(b => b.Details).ThenInclude(d => d.BookCopy)
+            var query = _context.Borrowings.Include(b => b.User).Include(b => b.Details).ThenInclude(d => d.BookCopy)
                 .Include(b => b.Details).ThenInclude(d => d.FineAssessments).Where(b => b.DeletedAt == null);
             if (userId.HasValue)
             {
@@ -33,7 +33,7 @@ namespace LibraryManagementSystem_BE.Repositories
 
         public async Task<Borrowing?> GetByIdAsync(Guid id)
         {
-            return await _context.Borrowings.Include(b => b.Details).ThenInclude(d => d.BookCopy)
+            return await _context.Borrowings.Include(b => b.User).Include(b => b.Details).ThenInclude(d => d.BookCopy)
                 .Include(b => b.Details).ThenInclude(d => d.FineAssessments)
                 .FirstOrDefaultAsync(b => b.Id == id && b.DeletedAt == null);
         }

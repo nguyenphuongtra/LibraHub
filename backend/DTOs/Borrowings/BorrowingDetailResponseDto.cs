@@ -6,6 +6,8 @@ public class BorrowingDetailResponseDto
     public Guid Id { get; set; }
     public Guid BookCopyId { get; set; }
     public Guid BookId { get; set; }
+    public string? BookTitle { get; set; }
+    public string? CoverImageUrl { get; set; }
     public string? CopyCode { get; set; }
     public int RenewalCount { get; set; }
     public DateOnly DueDate { get; set; }

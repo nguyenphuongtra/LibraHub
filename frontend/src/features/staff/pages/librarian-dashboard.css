@@ -1,0 +1,357 @@
+.librarian-dashboard {
+  --ld-green: #287b50;
+  --ld-ink: #18372a;
+  --ld-muted: #718078;
+  --ld-line: #dfe9e2;
+  color: var(--ld-ink);
+  font:
+    14px/1.5 Inter,
+    system-ui,
+    -apple-system,
+    sans-serif;
+}
+.librarian-dashboard h1,
+.librarian-dashboard h2,
+.librarian-dashboard p {
+  margin-top: 0;
+}
+.librarian-welcome {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+.librarian-eyebrow {
+  color: #39815c;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+.librarian-welcome h1 {
+  margin: 7px 0 6px;
+  color: #18372a;
+  font-size: 28px;
+  letter-spacing: -0.03em;
+}
+.librarian-welcome p {
+  margin: 0;
+  color: var(--ld-muted);
+}
+.librarian-welcome-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #718078;
+  white-space: nowrap;
+}
+.librarian-welcome-actions button,
+.librarian-error button {
+  padding: 8px 12px;
+  border: 1px solid #cddbd1;
+  border-radius: 8px;
+  background: #fff;
+  color: #287b50;
+  font-weight: 650;
+  cursor: pointer;
+}
+.librarian-welcome-actions button:disabled,
+.librarian-error button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.librarian-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.librarian-metric {
+  min-width: 0;
+  border: 1px solid var(--ld-line);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 2px 8px #1b3b2510;
+}
+.librarian-metric > a,
+.librarian-metric > div {
+  display: block;
+  min-height: 142px;
+  padding: 17px;
+  color: inherit;
+  text-decoration: none;
+}
+.librarian-metric > a:hover {
+  border-color: #a9cbb4;
+}
+.librarian-metric-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  color: #65776b;
+  font-size: 12px;
+  font-weight: 650;
+}
+.librarian-metric-icon {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  place-items: center;
+  border-radius: 9px;
+  font-size: 18px;
+}
+.librarian-metric-icon.is-blue {
+  background: #eaf3ff;
+  color: #2871b4;
+}
+.librarian-metric-icon.is-green {
+  background: #eaf5ed;
+  color: #287b50;
+}
+.librarian-metric-icon.is-red {
+  background: #fff0ed;
+  color: #bd5545;
+}
+.librarian-metric-icon.is-amber {
+  background: #fff6e5;
+  color: #a8781f;
+}
+.librarian-metric strong {
+  display: block;
+  margin-top: 13px;
+  color: #193a2b;
+  font-size: 27px;
+  line-height: 1.1;
+}
+.librarian-metric-link {
+  display: block;
+  margin-top: 8px;
+  color: #287b50;
+  font-size: 11px;
+  font-weight: 650;
+}
+.librarian-dashboard-columns {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.85fr) minmax(0, 1.5fr);
+  gap: 16px;
+  align-items: start;
+}
+.librarian-panel {
+  min-width: 0;
+  border: 1px solid var(--ld-line);
+  border-radius: 12px;
+  background: #fff;
+  padding: 20px;
+  box-shadow: 0 2px 8px #1b3b2508;
+}
+.librarian-section-heading {
+  margin-bottom: 16px;
+}
+.librarian-section-heading h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  color: #244b35;
+}
+.librarian-section-heading p {
+  margin: 0;
+  color: #819087;
+  font-size: 12px;
+}
+.librarian-task-list,
+.librarian-activity-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.librarian-task-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 0;
+  border-top: 1px solid #edf1ee;
+}
+.librarian-task-list li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.librarian-task-list strong {
+  font-size: 13px;
+}
+.librarian-task-list span {
+  font-size: 12px;
+  color: var(--ld-muted);
+}
+.librarian-task-list a {
+  flex: none;
+  color: #287b50;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.librarian-task-list a:hover {
+  text-decoration: underline;
+}
+.librarian-activity-list li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid #edf1ee;
+}
+.librarian-activity-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #39815c;
+  box-shadow: 0 0 0 4px #eaf5ed;
+}
+.librarian-activity-content {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+.librarian-activity-content strong {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.librarian-activity-content span {
+  overflow: hidden;
+  color: var(--ld-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.librarian-activity-list time {
+  color: #819087;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.librarian-empty {
+  margin: 0;
+  padding: 18px 0;
+  color: #819087;
+  font-size: 13px;
+}
+.librarian-updated-at {
+  margin: 14px 0 0;
+  color: #8a9990;
+  font-size: 11px;
+  text-align: right;
+}
+.librarian-error {
+  padding: 20px;
+  border: 1px solid #f2c9c3;
+  border-radius: 12px;
+  background: #fff8f7;
+  color: #803d34;
+}
+.librarian-error p {
+  margin: 6px 0 14px;
+  color: #98675f;
+}
+.librarian-error button {
+  border-color: #e9c3bd;
+  color: #984b40;
+}
+.librarian-dashboard-loading {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.librarian-dashboard-loading > span {
+  grid-column: 1/-1;
+  color: #718078;
+  font-size: 12px;
+}
+.librarian-skeleton-card {
+  display: flex;
+  min-height: 142px;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--ld-line);
+  border-radius: 12px;
+  background: #fff;
+}
+.librarian-skeleton-card i {
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #edf2ee, #f7f9f7, #edf2ee);
+  background-size: 200% 100%;
+  animation: ld-shimmer 1.3s ease-in-out infinite;
+}
+.librarian-skeleton-card i:first-child {
+  width: 72%;
+}
+.librarian-skeleton-card i:nth-child(2) {
+  width: 42%;
+  height: 27px;
+}
+.librarian-skeleton-card i:last-child {
+  width: 58%;
+}
+@keyframes ld-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (max-width: 1100px) {
+  .librarian-metrics-grid,
+  .librarian-dashboard-loading {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .librarian-dashboard-columns {
+    grid-template-columns: 1fr 1.2fr;
+  }
+}
+@media (max-width: 760px) {
+  .librarian-welcome {
+    flex-direction: column;
+  }
+  .librarian-welcome-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .librarian-dashboard-columns {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 480px) {
+  .librarian-metrics-grid,
+  .librarian-dashboard-loading {
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+  .librarian-metric > a,
+  .librarian-metric > div {
+    min-height: 132px;
+    padding: 13px;
+  }
+  .librarian-metric-head {
+    font-size: 11px;
+  }
+  .librarian-metric strong {
+    font-size: 23px;
+  }
+  .librarian-panel {
+    padding: 15px;
+  }
+  .librarian-activity-list li {
+    grid-template-columns: 10px minmax(0, 1fr);
+    gap: 10px;
+  }
+  .librarian-activity-list time {
+    grid-column: 2;
+  }
+  .librarian-welcome h1 {
+    font-size: 24px;
+  }
+}

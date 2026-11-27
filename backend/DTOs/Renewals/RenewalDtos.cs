@@ -21,6 +21,9 @@ public class RenewalResponseDto
     public Guid Id { get; set; }
     public Guid BorrowingDetailId { get; set; }
     public Guid UserId { get; set; }
+    public string BorrowerName { get; set; } = "";
+    public string BookTitle { get; set; } = "";
+    public string? CopyCode { get; set; }
     public DateOnly OriginalDueDate { get; set; }
     public DateOnly RequestedDueDate { get; set; }
     public string Reason { get; set; } = "";

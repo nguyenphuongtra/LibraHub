@@ -1,10 +1,10 @@
 import { api } from "../../../lib/axios";
 
 export const booksApi = {
-  getAll: async ({ keyword, categoryId, publisherId, page, pageSize } = {}, { signal } = {}) =>
+  getAll: async ({ keyword, categoryId, publisherId, authorId, sortBy, sortDirection, page, pageSize } = {}, { signal } = {}) =>
     (
       await api.get("/api/Books", {
-        params: { keyword, categoryId, publisherId, page, pageSize },
+        params: { keyword, categoryId, publisherId, authorId, sortBy, sortDirection, page, pageSize },
         signal,
       })
     ).data,
