@@ -30,6 +30,7 @@ export default function BookCopyFormDialog({ copy, initialBookId = '', mutation,
     const form = new FormData(event.currentTarget);
     const copyCode = String(form.get('copyCode')).trim();
     const locationId = String(form.get('locationId')) || null;
+    const condition = String(form.get('condition') || 'New');
     const rawPrice = String(form.get('price')).trim();
     const price = rawPrice === '' ? null : Number(rawPrice);
     const nextErrors = {};
@@ -40,7 +41,7 @@ export default function BookCopyFormDialog({ copy, initialBookId = '', mutation,
     if (Object.keys(nextErrors).length) return;
 
     const payload = copy
-      ? { copyCode, locationId, price }
+      ? { copyCode, locationId, price, condition, status: condition === 'Damaged' || condition === 'Lost' ? condition : 'Available' }
       : {
           bookId,
           copyCode: copyCode || null,
@@ -68,6 +69,7 @@ export default function BookCopyFormDialog({ copy, initialBookId = '', mutation,
           {copy && <div className={`${styles.field} ${styles.fullField}`}><span>Đầu sách</span><div className={styles.readOnlyValue}>{copy.bookTitle || '—'}</div></div>}
           <label className={styles.field}>Mã bản sao<input name="copyCode" maxLength="50" defaultValue={copy?.copyCode ?? ''} aria-invalid={Boolean(errors.copyCode)} />{errors.copyCode && <small>{errors.copyCode}</small>}</label>
           <label className={styles.field}>Vị trí kệ<select name="locationId" defaultValue={copy?.locationId ?? ''}>{!copy?.locationId && <option value="">Chưa gán vị trí</option>}{locationsQuery.data?.filter((location) => location.status).map((location) => <option key={location.id} value={location.id}>{location.code}{location.description ? ` · ${location.description}` : ''}</option>)}</select></label>
+          {copy && <label className={styles.field}>Tình trạng bản sao<select name="condition" defaultValue={copy.condition || 'Good'}><option value="New">Mới</option><option value="Good">Tốt</option><option value="Worn">Sờn / cũ</option><option value="Damaged">Hư hỏng</option><option value="Lost">Thất lạc</option></select><small>Hư hỏng / thất lạc sẽ đồng bộ trạng thái kho; bản đang mượn hoặc được giữ không thể chỉnh sửa.</small></label>}
           {!copy && <label className={styles.field}>Ngày nhập<input name="acquisitionDate" type="date" /></label>}
           <label className={styles.field}>Giá nhập (VND)<input name="price" type="number" min="0" step="0.01" defaultValue={copy?.price ?? ''} aria-invalid={Boolean(errors.price)} />{errors.price && <small>{errors.price}</small>}</label>
           <div className={styles.readOnlyGroup}><span>Trạng thái</span><strong>{copy?.status || 'Available'}</strong><small>Được quản lý bởi quy trình mượn/trả và đặt trước.</small></div>
