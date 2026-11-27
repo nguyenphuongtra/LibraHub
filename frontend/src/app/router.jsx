@@ -20,6 +20,7 @@ import MyBorrowingsPage from '../features/circulation/pages/MyBorrowingsPage';
 import MyReservationsPage from '../features/reservations/pages/MyReservationsPage';
 import RenewalRequestsPage from '../features/circulation/pages/RenewalRequestsPage';
 import StaffCirculationPage from '../features/circulation/pages/StaffCirculationPage';
+import BorrowingsManagementPage from '../features/management/pages/BorrowingsManagementPage';
 import RoleGuard from '../layouts/RoleGuard';
 import ReservationsManagementPage from '../features/management/pages/ReservationsManagementPage';
 import AcquisitionsManagementPage from '../features/management/pages/AcquisitionsManagementPage';
@@ -57,6 +58,7 @@ export const router = createBrowserRouter([
     {path:'/management',element:<StaffLayout/>,children:[
       {index:true,element:<Navigate to="circulation" replace/>},
       {path:'circulation',element:<StaffCirculationPage/>},
+      {path:'borrowings',element:<BorrowingsManagementPage/>},
       {path:'renewals',element:<RenewalRequestsPage/>},
       {path:'books',element:<BooksManagementPage/>},
       {path:'books/:id',element:<BookManagementDetailPage/>},
