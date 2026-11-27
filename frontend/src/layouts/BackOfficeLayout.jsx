@@ -8,7 +8,7 @@ import './admin-layout.css';
 
 const titles = {
   dashboard: 'Dashboard', roles: 'Vai trò và quyền', 'audit-logs': 'Nhật ký hoạt động', policies: 'Chính sách',
-  books: 'Quản lý sách', copies: 'Bản sao và kho sách', circulation: 'Mượn và trả', reservations: 'Đặt trước',
+  books: 'Quản lý sách', copies: 'Bản sao và kho sách', circulation: 'Lập phiếu / Nhận trả', borrowings: 'Phiếu mượn', reservations: 'Đặt trước',
   'book-copies': 'Quản lý bản sao', renewals: 'Yêu cầu gia hạn', acquisitions: 'Nhập sách', members: 'Bạn đọc', finance: 'Tài chính',
 };
 
