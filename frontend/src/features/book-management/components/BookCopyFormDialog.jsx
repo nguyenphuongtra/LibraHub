@@ -72,8 +72,7 @@ export default function BookCopyFormDialog({ copy, initialBookId = '', mutation,
           {copy && <label className={styles.field}>Tình trạng bản sao<select name="condition" defaultValue={copy.condition || 'Good'}><option value="New">Mới</option><option value="Good">Tốt</option><option value="Worn">Sờn / cũ</option><option value="Damaged">Hư hỏng</option><option value="Lost">Thất lạc</option></select><small>Hư hỏng / thất lạc sẽ đồng bộ trạng thái kho; bản đang mượn hoặc được giữ không thể chỉnh sửa.</small></label>}
           {!copy && <label className={styles.field}>Ngày nhập<input name="acquisitionDate" type="date" /></label>}
           <label className={styles.field}>Giá nhập (VND)<input name="price" type="number" min="0" step="0.01" defaultValue={copy?.price ?? ''} aria-invalid={Boolean(errors.price)} />{errors.price && <small>{errors.price}</small>}</label>
-          <div className={styles.readOnlyGroup}><span>Trạng thái</span><strong>{copy?.status || 'Available'}</strong><small>Được quản lý bởi quy trình mượn/trả và đặt trước.</small></div>
-          <div className={styles.readOnlyGroup}><span>Tình trạng</span><strong>{copy?.condition || 'New'}</strong><small>Chỉ cập nhật trong quy trình nghiệp vụ phù hợp.</small></div>
+          <div className={styles.readOnlyGroup}><span>Trạng thái</span><strong>{copy?.status || 'Available'}</strong><small>Backend tự đồng bộ theo tình trạng: Available, Damaged hoặc Lost.</small></div>
         </div>
         <ApiError error={mutation.error} />
         <footer className={styles.formActions}><button type="button" className={styles.secondaryButton} onClick={onClose} disabled={mutation.isPending}>Hủy</button><button type="submit" className={styles.primaryButton} disabled={mutation.isPending}>{mutation.isPending ? 'Đang lưu…' : copy ? 'Lưu thay đổi' : 'Thêm bản sao'}</button></footer>
