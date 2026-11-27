@@ -1,8 +1,11 @@
 import { api } from "../../../lib/axios";
 
 export const borrowingsApi = {
-  getAll: async ({ userId } = {}, { signal } = {}) =>
-    (await api.get("/api/Borrowings", { params: { userId }, signal })).data,
+  // The backend scopes Member results from the JWT. Do not accept a caller supplied userId here.
+  getMine: async ({ page = 1, pageSize = 20 } = {}, { signal } = {}) =>
+    (await api.get("/api/Borrowings", { params: { page, pageSize }, signal })).data,
+  getAll: async ({ userId, page = 1, pageSize = 50 } = {}, { signal } = {}) =>
+    (await api.get("/api/Borrowings", { params: { userId, page, pageSize }, signal })).data,
   getById: async (id, { signal } = {}) =>
     (await api.get(`/api/Borrowings/${encodeURIComponent(id)}`, { signal }))
       .data,

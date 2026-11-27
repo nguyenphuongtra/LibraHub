@@ -8,6 +8,9 @@ namespace LibraryManagementSystem_BE.Services
             string? keyword = null,
             Guid? categoryId = null,
             Guid? publisherId = null,
+            Guid? authorId = null,
+            string? sortBy = null,
+            string? sortDirection = null,
             int page = 1,
             int pageSize = 20);
         Task<BookResponseDto?> GetByIdAsync(Guid id);

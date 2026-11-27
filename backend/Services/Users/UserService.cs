@@ -4,6 +4,7 @@ using LibraryManagementSystem_BE.DTOs.Users;
 using LibraryManagementSystem_BE.Exceptions;
 using LibraryManagementSystem_BE.Models;
 using LibraryManagementSystem_BE.Repositories;
+using LibraryManagementSystem_BE.Repositories.Roles;
 using LibraryManagementSystem_BE.Services.Auth.Interfaces;
 
 namespace LibraryManagementSystem_BE.Services
@@ -12,13 +13,16 @@ namespace LibraryManagementSystem_BE.Services
     {
         private readonly IUserRepository _userRepository;
         private readonly IPasswordHasher _passwordHasher;
+        private readonly IRoleRepository _roleRepository;
 
         public UserService(
             IUserRepository userRepository,
-            IPasswordHasher passwordHasher)
+            IPasswordHasher passwordHasher,
+            IRoleRepository roleRepository)
         {
             _userRepository = userRepository;
             _passwordHasher = passwordHasher;
+            _roleRepository = roleRepository;
         }
 
         public async Task<PagedResult<UserResponseDto>> GetAllAsync(
@@ -45,6 +49,47 @@ namespace LibraryManagementSystem_BE.Services
             if (user == null)
                 throw new NotFoundException("User not found.");
 
+            return MapToResponseDto(user);
+        }
+
+        public async Task<UserResponseDto> CreateAsync(AdminUserCreateDto dto)
+        {
+            if (string.IsNullOrWhiteSpace(dto.FullName))
+                throw new BadRequestException("Full name is required.");
+            if (dto.RoleId == Guid.Empty)
+                throw new BadRequestException("A valid role is required.");
+            if (!Enum.IsDefined(dto.Gender))
+                throw new BadRequestException("Gender is invalid.");
+
+            var email = dto.Email.Trim();
+            if (await _userRepository.GetByEmailAsync(email) != null)
+                throw new ConflictException("Email already exists.");
+
+            var role = await _roleRepository.GetByIdAsync(dto.RoleId);
+            if (role == null)
+                throw new NotFoundException("Role not found.");
+
+            _passwordHasher.CreateHash(dto.Password, out var passwordHash, out var passwordSalt);
+            var user = new User
+            {
+                Id = Guid.NewGuid(),
+                RoleId = role.Id,
+                Role = role,
+                UserCode = $"USR-{Guid.NewGuid():N}"[..16].ToUpperInvariant(),
+                Email = email,
+                PasswordHash = passwordHash,
+                PasswordSalt = passwordSalt,
+                FullName = dto.FullName.Trim(),
+                PhoneNumber = dto.PhoneNumber,
+                DateOfBirth = dto.DateOfBirth,
+                Gender = dto.Gender,
+                Address = dto.Address,
+                Status = UserStatus.Active,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            await _userRepository.AddAsync(user);
+            await _userRepository.SaveChangesAsync();
             return MapToResponseDto(user);
         }
 

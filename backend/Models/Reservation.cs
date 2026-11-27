@@ -47,5 +47,8 @@ namespace LibraryManagementSystem_BE.Models
 
         [ForeignKey(nameof(BookId))]
         public Book? Book { get; set; }
+
+        [ForeignKey(nameof(BookCopyId))]
+        public BookCopies? BookCopy { get; set; }
     }
 }

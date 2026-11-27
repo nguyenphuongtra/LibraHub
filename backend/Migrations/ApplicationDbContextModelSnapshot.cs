@@ -150,7 +150,8 @@ namespace LibraryManagementSystem_BE.Migrations
 
                     b.HasIndex("CategoryId");
 
-                    b.HasIndex("ISBN");
+                    b.HasIndex("ISBN")
+                        .IsUnique();
 
                     b.HasIndex("PublisherId");
 
@@ -223,6 +224,10 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("BookId");
+
+                    b.HasIndex("CopyCode")
+                        .IsUnique()
+                        .HasFilter("[CopyCode] IS NOT NULL");
 
                     b.HasIndex("LocationId");
 
@@ -1580,7 +1585,7 @@ namespace LibraryManagementSystem_BE.Migrations
 
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.Reservation", b =>
                 {
-                    b.HasOne("LibraryManagementSystem_BE.Models.BookCopies", null)
+                    b.HasOne("LibraryManagementSystem_BE.Models.BookCopies", "BookCopy")
                         .WithMany()
                         .HasForeignKey("BookCopyId")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -1598,6 +1603,8 @@ namespace LibraryManagementSystem_BE.Migrations
                         .IsRequired();
 
                     b.Navigation("Book");
+
+                    b.Navigation("BookCopy");
 
                     b.Navigation("User");
                 });

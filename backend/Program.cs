@@ -103,6 +103,18 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<LibraryManagementSystem_BE.Services.Finance.FinanceService>();
 builder.Services.AddScoped<LibraryManagementSystem_BE.Services.Finance.PolicyService>();
+builder.Services.AddScoped<LibraryManagementSystem_BE.Repositories.AdminDashboard.IAdminDashboardRepository,
+    LibraryManagementSystem_BE.Repositories.AdminDashboard.AdminDashboardRepository>();
+builder.Services.AddScoped<LibraryManagementSystem_BE.Services.AdminDashboard.IAdminDashboardService,
+    LibraryManagementSystem_BE.Services.AdminDashboard.AdminDashboardService>();
+builder.Services.AddScoped<LibraryManagementSystem_BE.Repositories.StaffDashboard.IStaffDashboardRepository,
+    LibraryManagementSystem_BE.Repositories.StaffDashboard.StaffDashboardRepository>();
+builder.Services.AddScoped<LibraryManagementSystem_BE.Services.StaffDashboard.IStaffDashboardService,
+    LibraryManagementSystem_BE.Services.StaffDashboard.StaffDashboardService>();
+builder.Services.AddScoped<LibraryManagementSystem_BE.Repositories.AuditLogs.IAuditLogRepository,
+    LibraryManagementSystem_BE.Repositories.AuditLogs.AuditLogRepository>();
+builder.Services.AddScoped<LibraryManagementSystem_BE.Services.AuditLogs.IAuditLogService,
+    LibraryManagementSystem_BE.Services.AuditLogs.AuditLogService>();
 
 // Dependency Injection
 builder.Services.AddScoped<IUserRepository, UserRepository>();

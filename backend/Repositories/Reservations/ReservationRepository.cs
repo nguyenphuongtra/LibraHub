@@ -24,6 +24,8 @@ namespace LibraryManagementSystem_BE.Repositories
             int pageSize = 20)
         {
             var query = _context.Reservations
+                .Include(r => r.Book)
+                .Include(r => r.BookCopy)
                 .Where(r => r.DeletedAt == null);
 
             if (userId.HasValue)
@@ -48,6 +50,8 @@ namespace LibraryManagementSystem_BE.Repositories
         public async Task<Reservation?> GetByIdAsync(Guid id)
         {
             return await _context.Reservations
+                .Include(r => r.Book)
+                .Include(r => r.BookCopy)
                 .FirstOrDefaultAsync(r => r.Id == id && r.DeletedAt == null);
         }
 

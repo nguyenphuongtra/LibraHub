@@ -154,7 +154,10 @@ export default function BookDetailPage() {
         isAuthenticated={isAuthenticated}
         locations={locationsQuery.data}
         reservation={reservationQuery.data}
+        reservationLoading={user?.role === 'Member' && reservationQuery.isPending}
+        canReserve={user?.role === 'Member'}
         reserving={reserve.isPending}
+        reserveResult={reserve.data}
         reserveError={reserve.error}
         onReserve={() => reserve.mutate({ bookId: book.id })}
       />

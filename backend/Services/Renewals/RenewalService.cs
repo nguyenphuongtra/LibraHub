@@ -10,6 +10,8 @@ public sealed class RenewalService(ApplicationDbContext db, ReservationQueue que
 {
     private IQueryable<RenewalRequest> Query(Guid? userId) => db.RenewalRequests
         .Include(r => r.BorrowingDetail).ThenInclude(d => d.Borrowing)
+        .Include(r => r.BorrowingDetail).ThenInclude(d => d.Borrowing).ThenInclude(b => b.User)
+        .Include(r => r.BorrowingDetail).ThenInclude(d => d.BookCopy).ThenInclude(c => c.Book)
         .Where(r => !userId.HasValue || r.BorrowingDetail.Borrowing.UserId == userId);
 
     public async Task<(IEnumerable<RenewalResponseDto> Items, int Total)> GetAllAsync(
@@ -126,6 +128,9 @@ public sealed class RenewalService(ApplicationDbContext db, ReservationQueue que
         Id = r.Id,
         BorrowingDetailId = r.BorrowingDetailId,
         UserId = r.BorrowingDetail.Borrowing.UserId,
+        BorrowerName = r.BorrowingDetail.Borrowing.User?.FullName ?? "",
+        BookTitle = r.BorrowingDetail.BookCopy.Book?.Title ?? "",
+        CopyCode = r.BorrowingDetail.BookCopy.CopyCode,
         OriginalDueDate = r.OriginalDueDate,
         RequestedDueDate = r.RequestedDueDate,
         Reason = r.Reason,

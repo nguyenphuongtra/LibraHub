@@ -1,0 +1,57 @@
+.statusBlock {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.waiting {
+  background: #fff5df;
+  color: #94620f;
+}
+.ready {
+  background: #e9f5ed;
+  color: #26714a;
+}
+.inactive {
+  background: #f0f2f1;
+  color: #68776e;
+}
+.queuePosition,
+.historyNote {
+  margin: 0;
+  color: #687b73;
+  font-size: 12px;
+}
+.queuePosition strong {
+  color: #267449;
+  font-size: 14px;
+}
+.pickupDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 11px 13px;
+  border-left: 3px solid #55a474;
+  border-radius: 4px;
+  background: #eff8f1;
+  color: #587366;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.pickupDetails strong {
+  color: #246440;
+  font-size: 12px;
+}
+.pickupDetails span {
+  overflow-wrap: anywhere;
+}

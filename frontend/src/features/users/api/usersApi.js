@@ -1,10 +1,11 @@
 import { api } from '../../../lib/axios';
 
 export const usersApi = {
-  getAll: async ({ signal } = {}) =>
-    (await api.get('/api/Users', { signal })).data,
+  getAll: async ({ pageNumber = 1, pageSize = 50, role, searchTerm, isActive } = {}, { signal } = {}) =>
+    (await api.get('/api/Users', { params: { pageNumber, pageSize, role, searchTerm, isActive }, signal })).data,
   getById: async (id, { signal } = {}) =>
     (await api.get(`/api/Users/${encodeURIComponent(id)}`, { signal })).data,
+  create: async (payload) => (await api.post('/api/Users', payload)).data,
   update: async (id, payload) =>
     (await api.put(`/api/Users/${encodeURIComponent(id)}`, payload)).data.data,
   remove: async (id) => {

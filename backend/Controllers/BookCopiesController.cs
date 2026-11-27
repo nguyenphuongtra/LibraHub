@@ -26,9 +26,12 @@ namespace LibraryManagementSystem_BE.Controllers
         [Authorize(Roles = "Admin,Librarian,Member")]
         public async Task<IActionResult> GetAll(
             [FromQuery] Guid? bookId,
+            [FromQuery] string? keyword,
+            [FromQuery] string? status,
+            [FromQuery] Guid? locationId,
             [FromQuery] PaginationQuery pagination)
         {
-            var result = await _service.GetAllAsync(bookId, pagination.PageNumber, pagination.PageSize);
+            var result = await _service.GetAllAsync(bookId, keyword, status, locationId, pagination.PageNumber, pagination.PageSize);
             return Ok(PaginationResult.Create(result.Items, result.Total, pagination));
         }
 

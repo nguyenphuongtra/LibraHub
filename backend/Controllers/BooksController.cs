@@ -8,6 +8,7 @@ using System.ComponentModel.DataAnnotations;
 namespace LibraryManagementSystem_BE.Controllers
 {
     [ApiController]
+    [BorrowingErrors]
     [Route("api/[controller]")]
     public class BooksController : ControllerBase
     {
@@ -24,12 +25,18 @@ namespace LibraryManagementSystem_BE.Controllers
             [FromQuery] string? keyword,
             [FromQuery] Guid? categoryId,
             [FromQuery] Guid? publisherId,
+            [FromQuery] Guid? authorId,
+            [FromQuery] string? sortBy,
+            [FromQuery] string? sortDirection,
             [FromQuery] PaginationQuery pagination)
         {
             var result = await _bookService.GetAllAsync(
                 keyword,
                 categoryId,
                 publisherId,
+                authorId,
+                sortBy,
+                sortDirection,
                 pagination.PageNumber,
                 pagination.PageSize);
 
@@ -144,6 +151,10 @@ namespace LibraryManagementSystem_BE.Controllers
                 {
                     message = ex.Message
                 });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { message = ex.Message });
             }
         }
     }

@@ -105,6 +105,7 @@ public class BorrowingService : IBorrowingService
         }
         _context.Borrowings.Add(borrowing);
         await _context.SaveChangesAsync();
+        await _context.Entry(borrowing).Reference(b => b.User).LoadAsync();
         await transaction.CommitAsync();
         return Map(borrowing);
     }
@@ -176,6 +177,7 @@ public class BorrowingService : IBorrowingService
         Id = b.Id,
         MembershipId = b.MembershipId,
         UserId = b.UserId,
+        BorrowerName = b.User?.FullName,
         LibrarianId = b.LibrarianId,
         BorrowDate = b.BorrowDate,
         DueDate = b.DueDate,
@@ -190,6 +192,8 @@ public class BorrowingService : IBorrowingService
             Id = d.Id,
             BookCopyId = d.BookCopyId,
             BookId = d.BookCopy.BookId,
+            BookTitle = d.BookCopy.Book?.Title,
+            CoverImageUrl = d.BookCopy.Book?.CoverImageUrl,
             CopyCode = d.BookCopy.CopyCode,
             DueDate = d.DueDate,
             RenewalCount = d.RenewalCount,

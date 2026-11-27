@@ -1,5 +1,11 @@
 namespace LibraryManagementSystem_BE.DTOs.Books
 {
+    public class BookAuthorSummaryDto
+    {
+        public Guid Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+    }
+
     public class BookResponseDto
     {
         public Guid Id { get; set; }
@@ -13,8 +19,11 @@ namespace LibraryManagementSystem_BE.DTOs.Books
         public string? CategoryName { get; set; }
         public Guid PublisherId { get; set; }
         public string? PublisherName { get; set; }
+        public List<BookAuthorSummaryDto> Authors { get; set; } = new();
         public string? CoverImageUrl { get; set; }
         public string Status { get; set; } = string.Empty;
+        public int TotalCopies { get; set; }
+        public int AvailableCopies { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
     }

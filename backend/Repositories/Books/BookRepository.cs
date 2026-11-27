@@ -17,6 +17,9 @@ namespace LibraryManagementSystem_BE.Repositories
             string? keyword = null,
             Guid? categoryId = null,
             Guid? publisherId = null,
+            Guid? authorId = null,
+            string? sortBy = null,
+            string? sortDirection = null,
             int page = 1,
             int pageSize = 20)
         {
@@ -27,7 +30,8 @@ namespace LibraryManagementSystem_BE.Repositories
             {
                 query = query.Where(b =>
                     b.Title.Contains(keyword) ||
-                    b.ISBN.Contains(keyword));
+                    b.ISBN.Contains(keyword) ||
+                    b.BookAuthors.Any(ba => ba.Author != null && ba.Author.DeletedAt == null && ba.Author.Name.Contains(keyword)));
             }
 
             if (categoryId.HasValue)
@@ -40,12 +44,27 @@ namespace LibraryManagementSystem_BE.Repositories
                 query = query.Where(b => b.PublisherId == publisherId.Value);
             }
 
+            if (authorId.HasValue)
+            {
+                query = query.Where(b => b.BookAuthors.Any(ba =>
+                    ba.AuthorId == authorId.Value && ba.Author != null && ba.Author.DeletedAt == null));
+            }
+
             var total = await query.CountAsync();
-            var items = await query
+            var orderedQuery = (sortBy?.Trim().ToLowerInvariant(), sortDirection?.Trim().ToLowerInvariant()) switch
+            {
+                ("year", "desc") => query.OrderByDescending(b => b.PublicationYear).ThenBy(b => b.Id),
+                ("year", _) => query.OrderBy(b => b.PublicationYear).ThenBy(b => b.Id),
+                ("isbn", "desc") => query.OrderByDescending(b => b.ISBN).ThenBy(b => b.Id),
+                ("isbn", _) => query.OrderBy(b => b.ISBN).ThenBy(b => b.Id),
+                (_, "desc") => query.OrderByDescending(b => b.Title).ThenBy(b => b.Id),
+                _ => query.OrderBy(b => b.Title).ThenBy(b => b.Id)
+            };
+
+            var items = await orderedQuery
                 .Include(b => b.Category)
                 .Include(b => b.Publisher)
-                .OrderBy(b => b.Title)
-                .ThenBy(b => b.Id)
+                .Include(b => b.BookAuthors).ThenInclude(ba => ba.Author)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .AsNoTracking()
@@ -59,6 +78,7 @@ namespace LibraryManagementSystem_BE.Repositories
             return _context.Books
                 .Include(b => b.Category)
                 .Include(b => b.Publisher)
+                .Include(b => b.BookAuthors).ThenInclude(ba => ba.Author)
                 .FirstOrDefaultAsync(b =>
                     b.Id == id &&
                     b.DeletedAt == null);
@@ -68,8 +88,7 @@ namespace LibraryManagementSystem_BE.Repositories
         {
             return _context.Books
                 .FirstOrDefaultAsync(b =>
-                    b.ISBN == isbn &&
-                    b.DeletedAt == null);
+                    b.ISBN == isbn);
         }
 
         public async Task AddAsync(Book book)
