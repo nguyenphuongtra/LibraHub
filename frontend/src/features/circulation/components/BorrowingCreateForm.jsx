@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import ApiError from '../../../components/feedback/ApiError';
 import { useCreateStaffBorrowing, useStaffBookCopies, useStaffBookSearch, useStaffLocations, useStaffMembers } from '../hooks/useStaffCirculation';
+import { reservationsApi } from '../../reservations/api/reservationsApi';
 import styles from './BorrowingCreateForm.module.css';
 
 const isActive = (status) => status === 0 || status === 'Active';
@@ -16,6 +17,19 @@ export default function BorrowingCreateForm({ onCreated }) {
   const membersQuery = useStaffMembers();
   const booksQuery = useStaffBookSearch(bookSearch);
   const copiesQuery = useStaffBookCopies(selectedBook?.id);
+  const readyReservationsQuery = useQuery({
+    queryKey: ['staff-circulation', 'ready-reservations', selectedMember?.id, selectedBook?.id],
+    queryFn: ({ signal }) => fetchPages(
+      (page, pageSignal) => reservationsApi.getAll({
+        userId: selectedMember.id,
+        bookId: selectedBook.id,
+        page,
+        pageSize: PAGE_SIZE,
+      }, { signal: pageSignal }),
+      signal,
+    ),
+    enabled: Boolean(selectedMember?.id && selectedBook?.id),
+  });
   const locationsQuery = useStaffLocations();
   const create = useCreateStaffBorrowing();
 
@@ -24,7 +38,15 @@ export default function BorrowingCreateForm({ onCreated }) {
     return (membersQuery.data ?? []).filter((member) => !term || [member.userCode, member.fullName, member.email].some((value) => String(value ?? '').toLowerCase().includes(term)));
   }, [membersQuery.data, memberSearch]);
   const locations = useMemo(() => new Map((locationsQuery.data ?? []).map((location) => [location.id, location.code])), [locationsQuery.data]);
-  const availableCopies = (copiesQuery.data ?? []).filter((copy) => copy.status === 'Available' && !['Damaged', 'Lost'].includes(copy.condition));
+  const readyReservationByCopyId = useMemo(() => new Map(
+    (readyReservationsQuery.data ?? [])
+      .filter((reservation) => reservation.status === 'ReadyForPickup' && reservation.bookCopyId)
+      .map((reservation) => [reservation.bookCopyId, reservation]),
+  ), [readyReservationsQuery.data]);
+  const availableCopies = (copiesQuery.data ?? []).filter((copy) =>
+    (copy.status === 'Available' && !['Damaged', 'Lost'].includes(copy.condition)) ||
+    (copy.status === 'Reserved' && readyReservationByCopyId.has(copy.id)),
+  );
   const copySelections = Object.values(selectedCopies);
 
   function selectMember(member) {
@@ -105,17 +127,18 @@ export default function BorrowingCreateForm({ onCreated }) {
         {(booksQuery.data ?? []).slice(0, 20).map((book) => <button type="button" key={book.id} disabled={book.status !== 'Active'} className={selectedBook?.id === book.id ? styles.bookSelected : styles.bookOption} onClick={() => setSelectedBook(book)}><strong>{book.title}</strong><span>ISBN {book.isbn} · {book.status === 'Active' ? 'Đang lưu hành' : `Không khả dụng (${book.status})`}</span></button>)}
       </div>}
       {selectedBook && <div className={styles.copySection}>
-        <div className={styles.copyHeading}><strong>Bản sao · {selectedBook.title}</strong><span>{availableCopies.length} bản Available</span></div>
-        {copiesQuery.isPending && <div className={styles.loading} role="status">Đang tải tình trạng bản sao…</div>}
+        <div className={styles.copyHeading}><strong>Bản sao · {selectedBook.title}</strong><span>{availableCopies.length} bản có thể lập phiếu</span></div>
+        {(copiesQuery.isPending || readyReservationsQuery.isPending) && <div className={styles.loading} role="status">Đang tải tình trạng bản sao và lượt đặt trước…</div>}
+        {readyReservationsQuery.error && <ApiError error={readyReservationsQuery.error} onRetry={() => readyReservationsQuery.refetch()} />}
         {copiesQuery.error && <ApiError error={copiesQuery.error} onRetry={() => copiesQuery.refetch()} />}
-        {!copiesQuery.isPending && !copiesQuery.error && availableCopies.length === 0 && <p className={styles.empty}>Không có bản sao ở trạng thái Available.</p>}
+        {!copiesQuery.isPending && !readyReservationsQuery.isPending && !copiesQuery.error && !readyReservationsQuery.error && availableCopies.length === 0 && <p className={styles.empty}>Không có bản sao sẵn sàng hoặc được giữ cho độc giả này.</p>}
         {availableCopies.map((copy) => <label key={copy.id} className={styles.copyOption}>
           <input type="checkbox" checked={Boolean(selectedCopies[copy.id])} onChange={() => toggleCopy(copy)} />
           <span><strong>{copy.copyCode || 'Chưa có mã bản sao'}</strong><small>{copy.condition || 'Chưa có thông tin tình trạng'}</small></span>
-          <small className={styles.location}>{copy.locationId ? locations.get(copy.locationId) || 'Không có mã vị trí' : 'Chưa gán vị trí'}</small>
+          <small className={styles.location}>{readyReservationByCopyId.has(copy.id) ? `Đã giữ cho độc giả này · nhận trước ${readyReservationByCopyId.get(copy.id).pickupExpiresAt ? new Date(readyReservationByCopyId.get(copy.id).pickupExpiresAt).toLocaleString('vi-VN') : 'theo hàng đợi'}` : copy.locationId ? locations.get(copy.locationId) || 'Không có mã vị trí' : 'Chưa gán vị trí'}</small>
         </label>)}
       </div>}
-      <div className={styles.stepActions}><button type="button" className={styles.secondaryButton} onClick={() => setStep(1)}>Quay lại</button><button type="button" className={styles.primaryButton} disabled={copySelections.length === 0 || copiesQuery.isPending} onClick={() => setStep(3)}>Tiếp tục · {copySelections.length} bản</button></div>
+      <div className={styles.stepActions}><button type="button" className={styles.secondaryButton} onClick={() => setStep(1)}>Quay lại</button><button type="button" className={styles.primaryButton} disabled={copySelections.length === 0 || copiesQuery.isPending || readyReservationsQuery.isPending || Boolean(readyReservationsQuery.error)} onClick={() => setStep(3)}>Tiếp tục · {copySelections.length} bản</button></div>
     </div>}
 
     {step === 3 && <div className={styles.stepBody}>
