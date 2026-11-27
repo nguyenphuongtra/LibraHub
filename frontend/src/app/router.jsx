@@ -19,7 +19,8 @@ import HomePage from '../features/home/pages/HomePage';
 import MyBorrowingsPage from '../features/circulation/pages/MyBorrowingsPage';
 import MyReservationsPage from '../features/reservations/pages/MyReservationsPage';
 import RenewalRequestsPage from '../features/circulation/pages/RenewalRequestsPage';
-import StaffCirculationPage from '../features/circulation/pages/StaffCirculationPage';
+import BorrowingCreatePage from '../features/circulation/pages/BorrowingCreatePage';
+import ReturnsReceptionPage from '../features/circulation/pages/ReturnsReceptionPage';
 import RoleGuard from '../layouts/RoleGuard';
 import ReservationsManagementPage from '../features/management/pages/ReservationsManagementPage';
 import AcquisitionsManagementPage from '../features/management/pages/AcquisitionsManagementPage';
@@ -56,7 +57,9 @@ export const router = createBrowserRouter([
   {element:<RoleGuard allowedRoles={['Admin','Librarian']}/>,children:[
     {path:'/management',element:<StaffLayout/>,children:[
       {index:true,element:<Navigate to="circulation" replace/>},
-      {path:'circulation',element:<StaffCirculationPage/>},
+      {path:'circulation',element:<Navigate to="/management/borrowings" replace/>},
+      {path:'borrowings',element:<BorrowingCreatePage/>},
+      {path:'returns',element:<ReturnsReceptionPage/>},
       {path:'renewals',element:<RenewalRequestsPage/>},
       {path:'books',element:<BooksManagementPage/>},
       {path:'books/:id',element:<BookManagementDetailPage/>},

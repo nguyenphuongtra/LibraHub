@@ -24,4 +24,6 @@ export const borrowingsApi = {
         payload,
       )
     ).data.data,
+  previewReturn: async (id, items, { signal } = {}) =>
+    (await api.post(`/api/Borrowings/${encodeURIComponent(id)}/return-preview`, { items }, { signal })).data,
 };

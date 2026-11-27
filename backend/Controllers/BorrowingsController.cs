@@ -53,6 +53,11 @@ public class BorrowingsController : ControllerBase
     public async Task<IActionResult> Return(Guid id, Guid bookCopyId, BorrowingReturnDto dto) =>
         Ok(new { data = await _service.ReturnAsync(id, bookCopyId, CurrentUserId(), dto) });
 
+    [HttpPost("{id:guid}/return-preview")]
+    [Authorize(Roles = "Admin,Librarian")]
+    public async Task<IActionResult> PreviewReturn(Guid id, BorrowingReturnPreviewRequest request) =>
+        Ok(await _service.PreviewReturnAsync(id, request));
+
     [HttpPut("{id:guid}")]
     [Authorize(Roles = "Admin,Librarian")]
     public async Task<IActionResult> Update(Guid id, BorrowingUpdateDto dto) =>
