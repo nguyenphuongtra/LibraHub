@@ -16,6 +16,10 @@ public class FinanceService(ApplicationDbContext db)
             .Include(x => x.Payments)
             .Include(x => x.BorrowingDetail)
                 .ThenInclude(x => x.Borrowing)
+                    .ThenInclude(x => x.User)
+            .Include(x => x.BorrowingDetail)
+                .ThenInclude(x => x.BookCopy)
+                    .ThenInclude(x => x.Book)
             .Where(x =>
                 x.DeletedAt == null &&
                 (!userId.HasValue ||
@@ -33,12 +37,14 @@ public class FinanceService(ApplicationDbContext db)
             Id = fine.Id,
             BorrowingDetailId = fine.BorrowingDetailId,
             UserId = fine.BorrowingDetail.Borrowing.UserId,
+            BorrowerName = fine.BorrowingDetail.Borrowing.User?.FullName ?? "",
+            BorrowerCode = fine.BorrowingDetail.Borrowing.User?.UserCode,
+            BookTitle = fine.BorrowingDetail.BookCopy.Book?.Title ?? "",
+            CopyCode = fine.BorrowingDetail.BookCopy.CopyCode,
             FineType = fine.FineType,
             Amount = fine.Amount,
             PaidAmount = paid,
-            OutstandingAmount = fine.Status == "Waived"
-                ? 0
-                : fine.Amount - paid,
+            OutstandingAmount = fine.Status == "Waived" ? 0 : Math.Max(0m, fine.Amount - paid),
             Status = fine.Status,
             Reason = fine.Reason,
             CreatedAt = fine.CreatedAt,
@@ -223,7 +229,10 @@ public class FinanceService(ApplicationDbContext db)
             .Where(x => x.Status == "Completed")
             .Sum(x => x.Amount);
 
-        if (request.Amount > fine.Amount - paid)
+        var outstanding = fine.Amount - paid;
+        if (outstanding <= 0)
+            throw new InvalidOperationException("Fine has no outstanding balance.");
+        if (request.Amount > outstanding)
         {
             throw new InvalidOperationException(
                 "Payment exceeds the outstanding fine amount.");
@@ -345,7 +354,7 @@ public class FinanceService(ApplicationDbContext db)
         Guid? membershipId,
         DateTime resolvedAt)
     {
-        var today = DateOnly.FromDateTime(resolvedAt);
+        var today = LibraryBusinessDate.Today(resolvedAt);
 
         var overdueDays = Math.Max(
             0,

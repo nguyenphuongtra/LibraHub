@@ -263,6 +263,7 @@ namespace LibraryManagementSystem_BE.Data
             b.Entity<Borrowing>().HasOne(x => x.Membership).WithMany().HasForeignKey(x => x.MembershipId).OnDelete(DeleteBehavior.Restrict);
             b.Entity<BorrowingPolicy>().HasOne(x => x.Membership).WithMany().HasForeignKey(x => x.MembershipId).OnDelete(DeleteBehavior.Restrict);
             b.Entity<FinePolicy>().HasOne(x => x.Membership).WithMany().HasForeignKey(x => x.MembershipId).OnDelete(DeleteBehavior.Restrict);
+            b.Entity<RenewalRequest>().HasOne<FinePolicy>().WithMany().HasForeignKey(x => x.RenewalFeePolicyId).OnDelete(DeleteBehavior.Restrict);
             b.Entity<BorrowingPolicy>().HasIndex(x => new { x.MembershipId, x.EffectiveFrom, x.EffectiveTo });
             b.Entity<FinePolicy>().HasIndex(x => new { x.MembershipId, x.FineType, x.EffectiveFrom, x.EffectiveTo });
             b.Entity<FineAssessment>().HasOne(x => x.BorrowingDetail).WithMany(x => x.FineAssessments)

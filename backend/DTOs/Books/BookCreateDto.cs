@@ -24,8 +24,7 @@ namespace LibraryManagementSystem_BE.DTOs.Books
         [Required]
         public Guid CategoryId { get; set; }
 
-        [Required]
-        public Guid PublisherId { get; set; }
+        public Guid? PublisherId { get; set; }
 
         public List<Guid> AuthorIds { get; set; } = new();
 

@@ -11,6 +11,7 @@ namespace LibraryManagementSystem_BE.Services
         Task<ImportReceiptResponseDto> GetByIdAsync(Guid id);
         Task<ImportReceiptResponseDto> CreateAsync(ImportReceiptCreateDto dto);
         Task<ImportReceiptResponseDto> UpdateAsync(Guid id, ImportReceiptUpdateDto dto);
+        Task<ImportReceiptResponseDto> ConfirmAsync(Guid id);
         Task DeleteAsync(Guid id);
     }
 }

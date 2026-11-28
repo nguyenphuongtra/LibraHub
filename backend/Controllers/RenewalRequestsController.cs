@@ -27,6 +27,11 @@ public class RenewalRequestsController(RenewalService service) : ControllerBase
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetById(Guid id) => Ok(await service.GetAsync(id, Scope()));
 
+    [HttpGet("fee-preview/{borrowingDetailId:guid}")]
+    [Authorize(Roles = "Member")]
+    public async Task<IActionResult> FeePreview(Guid borrowingDetailId) =>
+        Ok(await service.GetFeePreviewAsync(UserId(), borrowingDetailId));
+
     [HttpPost]
     [Authorize(Roles = "Member")]
     public async Task<IActionResult> Create(RenewalCreateDto dto)

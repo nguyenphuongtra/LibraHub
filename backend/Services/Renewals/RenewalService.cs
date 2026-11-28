@@ -2,6 +2,7 @@ using System.Data;
 using LibraryManagementSystem_BE.Data;
 using LibraryManagementSystem_BE.DTOs.Renewals;
 using LibraryManagementSystem_BE.Models;
+using LibraryManagementSystem_BE.Services.Finance;
 using Microsoft.EntityFrameworkCore;
 
 namespace LibraryManagementSystem_BE.Services;
@@ -32,7 +33,7 @@ public sealed class RenewalService(ApplicationDbContext db, ReservationQueue que
 
     private async Task ValidateAsync(BorrowingDetail detail, DateOnly requestedDate)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = LibraryBusinessDate.Today();
         if (detail.ReturnDate != null || detail.Borrowing.DeletedAt != null || detail.BookCopy.DeletedAt != null || detail.BookCopy.Status != "Borrowed")
             throw new InvalidOperationException("Only an outstanding borrowed copy can be renewed.");
         if (detail.DueDate < today) throw new InvalidOperationException("Overdue copies cannot be renewed.");
@@ -54,6 +55,24 @@ public sealed class RenewalService(ApplicationDbContext db, ReservationQueue que
             throw new InvalidOperationException("Another member has an active reservation for this title.");
     }
 
+    private async Task<FinePolicy?> GetRenewalFeePolicyAsync(Guid membershipId, DateOnly today) =>
+        await db.FinePolicies.SingleOrDefaultAsync(p => p.MembershipId == membershipId &&
+            p.FineType == "Renewal" && p.Status && p.DeletedAt == null &&
+            p.EffectiveFrom <= today && (p.EffectiveTo == null || p.EffectiveTo >= today));
+
+    public async Task<RenewalFeePreviewDto> GetFeePreviewAsync(Guid ownerId, Guid borrowingDetailId)
+    {
+        var detail = await db.BorrowingDetails.Include(d => d.Borrowing)
+            .SingleOrDefaultAsync(d => d.Id == borrowingDetailId && d.Borrowing.UserId == ownerId)
+            ?? throw new KeyNotFoundException("Borrowing detail not found.");
+        var membershipId = detail.Borrowing.MembershipId ?? await db.Users
+            .Where(user => user.Id == ownerId).Select(user => user.MembershipId).SingleAsync()
+            ?? throw new InvalidOperationException("An active membership is required for renewal.");
+        var today = LibraryBusinessDate.Today();
+        var policy = await GetRenewalFeePolicyAsync(membershipId, today);
+        return new RenewalFeePreviewDto { Amount = policy?.FixedAmount ?? 0m };
+    }
+
     public async Task<RenewalResponseDto> CreateAsync(Guid ownerId, RenewalCreateDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.Reason) || dto.Reason.Trim().Length > 500)
@@ -64,6 +83,12 @@ public sealed class RenewalService(ApplicationDbContext db, ReservationQueue que
             .SingleOrDefaultAsync(d => d.Id == dto.BorrowingDetailId && d.Borrowing.UserId == ownerId)
             ?? throw new KeyNotFoundException("Borrowing detail not found.");
         await ValidateAsync(detail, dto.RequestedDueDate);
+        var membershipId = detail.Borrowing.MembershipId ?? await db.Users
+            .Where(user => user.Id == ownerId).Select(user => user.MembershipId).SingleAsync()
+            ?? throw new InvalidOperationException("An active membership is required for renewal.");
+        var feePolicy = await GetRenewalFeePolicyAsync(membershipId, LibraryBusinessDate.Today());
+        if (feePolicy == null)
+            throw new InvalidOperationException("No effective renewal fee policy exists for your membership today. Contact the library before submitting a renewal request.");
         if (await db.RenewalRequests.AnyAsync(r => r.BorrowingDetailId == detail.Id && r.Status == "Pending"))
             throw new InvalidOperationException("A pending renewal request already exists for this copy.");
         var request = new RenewalRequest
@@ -71,6 +96,8 @@ public sealed class RenewalService(ApplicationDbContext db, ReservationQueue que
             BorrowingDetail = detail,
             OriginalDueDate = detail.DueDate,
             RequestedDueDate = dto.RequestedDueDate,
+            RenewalFeeAmount = feePolicy?.FixedAmount ?? 0m,
+            RenewalFeePolicyId = feePolicy?.Id,
             Reason = dto.Reason.Trim()
         };
         db.RenewalRequests.Add(request);
@@ -101,6 +128,16 @@ public sealed class RenewalService(ApplicationDbContext db, ReservationQueue que
             await ValidateAsync(detail, request.RequestedDueDate);
             detail.DueDate = request.RequestedDueDate;
             detail.RenewalCount = checked(detail.RenewalCount + 1);
+            if (request.RenewalFeeAmount > 0)
+            {
+                db.Fines.Add(new Fine
+                {
+                    BorrowingDetailId = detail.Id,
+                    FineType = "Renewal",
+                    Amount = request.RenewalFeeAmount,
+                    Reason = $"Renewal request {request.Id} approved using policy {request.RenewalFeePolicyId?.ToString() ?? "legacy"}."
+                });
+            }
             var dates = await db.BorrowingDetails.Where(d => d.BorrowingId == detail.BorrowingId && d.Id != detail.Id)
                 .Select(d => d.DueDate).ToListAsync();
             detail.Borrowing.DueDate = dates.Append(detail.DueDate).Max();
@@ -133,6 +170,7 @@ public sealed class RenewalService(ApplicationDbContext db, ReservationQueue que
         CopyCode = r.BorrowingDetail.BookCopy.CopyCode,
         OriginalDueDate = r.OriginalDueDate,
         RequestedDueDate = r.RequestedDueDate,
+        RenewalFeeAmount = r.RenewalFeeAmount,
         Reason = r.Reason,
         Status = r.Status,
         RequestedAt = r.RequestedAt,

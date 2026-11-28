@@ -15,9 +15,10 @@ namespace LibraryManagementSystem_BE.Models
 
         public Guid? ImportDetailId { get; set; }
 
+        [Required]
         [MaxLength(50)]
         [Column(TypeName = "varchar(50)")]
-        public string? CopyCode { get; set; }
+        public string CopyCode { get; set; } = string.Empty;
 
         public Guid? LocationId { get; set; }
 

@@ -1,8 +1,9 @@
 using System.Data;
-using LibraryManagementSystem_BE.Services.Finance;
 using LibraryManagementSystem_BE.Data;
 using LibraryManagementSystem_BE.DTOs.Borrowings;
 using LibraryManagementSystem_BE.Models;
+using LibraryManagementSystem_BE.DTOs.Finance;
+using LibraryManagementSystem_BE.Services.Finance;
 using LibraryManagementSystem_BE.Repositories;
 using Microsoft.EntityFrameworkCore;
 
@@ -142,6 +143,51 @@ public class BorrowingService : IBorrowingService
         detail.BookCopy.UpdatedAt = now;
         var membershipId = borrowing.MembershipId ?? await _context.Users.Where(x => x.Id == borrowing.UserId).Select(x => x.MembershipId).SingleAsync();
         await _financeService.AssessReturn(detail, membershipId, now);
+        var pendingAssessment = _context.ChangeTracker.Entries<FineAssessment>()
+            .Any(entry => entry.Entity.BorrowingDetailId == detail.Id && entry.Entity.Status == "Pending" && entry.State != EntityState.Deleted)
+            || await _context.FineAssessments.AnyAsync(assessment => assessment.BorrowingDetailId == detail.Id && assessment.Status == "Pending");
+        if (pendingAssessment)
+            throw new InvalidOperationException("Cannot complete this return until an effective fine policy is configured for every charge.");
+
+        var newFines = _context.ChangeTracker.Entries<Fine>()
+            .Where(entry => entry.State == EntityState.Added && entry.Entity.BorrowingDetailId == detail.Id)
+            .Select(entry => entry.Entity)
+            .ToList();
+        var payableAmount = newFines.Sum(fine => fine.Amount);
+        if (payableAmount > 0)
+        {
+            PolicyService.Money(payableAmount);
+            if (!dto.PaymentAmount.HasValue || dto.PaymentAmount.Value != payableAmount)
+                throw new InvalidOperationException($"Collect the full return charge of {payableAmount:0.00} before completing this return.");
+            if (string.IsNullOrWhiteSpace(dto.PaymentMethod) || dto.PaymentMethod is not ("Cash" or "BankTransfer" or "Card"))
+                throw new ArgumentException("Select a valid payment method before completing this return.");
+            if (string.IsNullOrWhiteSpace(dto.TransactionCode) || dto.TransactionCode.Length > 100 ||
+                !System.Text.RegularExpressions.Regex.IsMatch(dto.TransactionCode, "^[A-Za-z0-9_-]+$"))
+                throw new ArgumentException("Enter a valid payment transaction or receipt code before completing this return.");
+            var transactionCodes = newFines.Count == 1
+                ? new[] { dto.TransactionCode.Trim() }
+                : newFines.Select(fine => $"{dto.TransactionCode.Trim()}-{fine.FineType}").ToArray();
+            if (transactionCodes.Any(code => code.Length > 100) ||
+                await _context.Payments.AnyAsync(payment => transactionCodes.Contains(payment.TransactionCode)))
+                throw new InvalidOperationException("This payment transaction code has already been used.");
+
+            foreach (var fine in newFines)
+            {
+                fine.Status = "Paid";
+                _context.Payments.Add(new Payment
+                {
+                    FineId = fine.Id,
+                    Amount = fine.Amount,
+                    PaymentMethod = dto.PaymentMethod,
+                    TransactionCode = newFines.Count == 1 ? dto.TransactionCode.Trim() : $"{dto.TransactionCode.Trim()}-{fine.FineType}",
+                    Note = $"Collected at return of copy {detail.BookCopy.CopyCode}."
+                });
+            }
+        }
+        else if (dto.PaymentAmount.HasValue && dto.PaymentAmount.Value != 0)
+        {
+            throw new InvalidOperationException("No charge is due for this return; do not submit a payment amount.");
+        }
         borrowing.Status = borrowing.Details.All(d => d.ReturnDate != null) ? "Returned" : "PartiallyReturned";
         borrowing.ReturnDate = borrowing.Status == "Returned" ? now : null;
         borrowing.UpdatedAt = now;
@@ -167,7 +213,7 @@ public class BorrowingService : IBorrowingService
         if (details.Any(detail => detail.ReturnDate != null))
             throw new InvalidOperationException("One or more book copies have already been returned.");
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = LibraryBusinessDate.Today();
         var membershipId = borrowing.MembershipId ?? await _context.Users
             .Where(user => user.Id == borrowing.UserId)
             .Select(user => user.MembershipId)

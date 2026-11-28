@@ -19,7 +19,7 @@ public class BorrowingPolicyRequest
 }
 public class FinePolicyRequest
 {
-    [Required, RegularExpression("^(Overdue|Damaged|Lost)$")] public string FineType { get; set; } = "";
+    [Required, RegularExpression("^(Overdue|Damaged|Lost|Renewal)$")] public string FineType { get; set; } = "";
     public Guid MembershipId { get; set; }
     [Range(typeof(decimal), "0", "99999999.99", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)] public decimal AmountPerDay { get; set; }
     [Range(typeof(decimal), "0", "99999999.99", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)] public decimal FixedAmount { get; set; }
@@ -48,6 +48,10 @@ public class FineResponse
     public Guid Id { get; set; }
     public Guid BorrowingDetailId { get; set; }
     public Guid UserId { get; set; }
+    public string BorrowerName { get; set; } = "";
+    public string? BorrowerCode { get; set; }
+    public string BookTitle { get; set; } = "";
+    public string? CopyCode { get; set; }
     public string FineType { get; set; } = "";
     public decimal Amount { get; set; }
     public decimal PaidAmount { get; set; }
@@ -56,4 +60,21 @@ public class FineResponse
     public string? Reason { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
+}
+public class PaymentResponse
+{
+    public Guid Id { get; set; }
+    public Guid FineId { get; set; }
+    public Guid UserId { get; set; }
+    public string BorrowerName { get; set; } = "";
+    public string? BorrowerCode { get; set; }
+    public string FineType { get; set; } = "";
+    public string BookTitle { get; set; } = "";
+    public string? CopyCode { get; set; }
+    public decimal Amount { get; set; }
+    public DateTime PaymentDate { get; set; }
+    public string PaymentMethod { get; set; } = "";
+    public string TransactionCode { get; set; } = "";
+    public string Status { get; set; } = "";
+    public string? Note { get; set; }
 }

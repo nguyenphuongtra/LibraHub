@@ -5,6 +5,8 @@ using System.Threading.Tasks;
 using LibraryManagementSystem_BE.DTOs.ImportDetails;
 using LibraryManagementSystem_BE.Models;
 using LibraryManagementSystem_BE.Repositories;
+using LibraryManagementSystem_BE.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace LibraryManagementSystem_BE.Services
 {
@@ -15,15 +17,18 @@ namespace LibraryManagementSystem_BE.Services
         private readonly IImportDetailRepository _repository;
         private readonly IImportReceiptRepository _importReceiptRepository;
         private readonly IBookRepository _bookRepository;
+        private readonly ApplicationDbContext _context;
 
         public ImportDetailService(
             IImportDetailRepository repository,
             IImportReceiptRepository importReceiptRepository,
-            IBookRepository bookRepository)
+            IBookRepository bookRepository,
+            ApplicationDbContext context)
         {
             _repository = repository;
             _importReceiptRepository = importReceiptRepository;
             _bookRepository = bookRepository;
+            _context = context;
         }
 
         public async Task<List<ImportDetailResponseDto>> GetAllAsync(Guid? importReceiptId = null)
@@ -49,6 +54,8 @@ namespace LibraryManagementSystem_BE.Services
             {
                 throw new KeyNotFoundException($"Import receipt with Id = {dto.ImportReceiptId} was not found.");
             }
+            if (!await _context.ImportReceipts.AnyAsync(r => r.Id == dto.ImportReceiptId && r.Status == "Draft"))
+                throw new InvalidOperationException("Import details can only be added to draft receipts.");
 
             if (await _bookRepository.GetByIdAsync(dto.BookId) == null)
             {
@@ -79,6 +86,7 @@ namespace LibraryManagementSystem_BE.Services
             {
                 throw new KeyNotFoundException($"Import detail with Id = {id} was not found.");
             }
+            if (detail.ImportReceipt?.Status != "Draft") throw new InvalidOperationException("Only details on draft receipts can be edited.");
 
             if (await _bookRepository.GetByIdAsync(dto.BookId) == null)
             {
@@ -103,6 +111,8 @@ namespace LibraryManagementSystem_BE.Services
             {
                 throw new KeyNotFoundException($"Import detail with Id = {id} was not found.");
             }
+
+            if (detail.ImportReceipt?.Status != "Draft") throw new InvalidOperationException("Only details on draft receipts can be removed.");
 
             await _repository.SoftDeleteAsync(detail);
         }

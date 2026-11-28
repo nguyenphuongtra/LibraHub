@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { authorsApi } from '../../catalog/api/authorsApi';
 import { categoriesApi } from '../../catalog/api/categoriesApi';
 import { publishersApi } from '../../catalog/api/publishersApi';
+import { useQueryClient } from '@tanstack/react-query';
 import ApiError from '../../../components/feedback/ApiError';
 import styles from '../pages/BookManagement.module.css';
 
@@ -12,6 +13,11 @@ export default function BookFormDialog({ book, mutation, onClose }) {
   const authorsQuery = useQuery({ queryKey: ['management', 'authors'], queryFn: ({ signal }) => authorsApi.getAll({}, { signal }) });
   const categoriesQuery = useQuery({ queryKey: ['management', 'categories'], queryFn: ({ signal }) => categoriesApi.getAll({ signal }) });
   const publishersQuery = useQuery({ queryKey: ['management', 'publishers'], queryFn: ({ signal }) => publishersApi.getAll({}, { signal }) });
+  const client = useQueryClient();
+  const [newAuthorName, setNewAuthorName] = useState('');
+  const [newPublisherName, setNewPublisherName] = useState('');
+  const [quickError, setQuickError] = useState('');
+  const [publisherId, setPublisherId] = useState(book?.publisherId ?? '');
   const [errors, setErrors] = useState({});
   const [authorIds, setAuthorIds] = useState(book?.authors?.map((author) => author.id) ?? []);
 
@@ -36,7 +42,7 @@ export default function BookFormDialog({ book, mutation, onClose }) {
       language: String(form.get('language')).trim() || null,
       pageCount: Number(form.get('pageCount')),
       categoryId: String(form.get('categoryId')),
-      publisherId: String(form.get('publisherId')),
+      publisherId: publisherId || null,
       coverImageUrl: String(form.get('coverImageUrl')).trim() || null,
       status: book?.status || 'Active',
       authorIds,
@@ -49,10 +55,30 @@ export default function BookFormDialog({ book, mutation, onClose }) {
     if (payload.publicationYear < 1 || payload.publicationYear > currentYear) nextErrors.publicationYear = 'Năm xuất bản không hợp lệ.';
     if (payload.pageCount < 1) nextErrors.pageCount = 'Số trang phải lớn hơn 0.';
     if (!payload.categoryId) nextErrors.categoryId = 'Hãy chọn thể loại.';
-    if (!payload.publisherId) nextErrors.publisherId = 'Hãy chọn nhà xuất bản.';
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
     mutation.mutate(payload);
+  }
+
+  async function addAuthor() {
+    if (!newAuthorName.trim()) return;
+    try {
+      setQuickError('');
+      const author = await authorsApi.create({ name: newAuthorName.trim() });
+      await client.invalidateQueries({ queryKey: ['management', 'authors'] });
+      setAuthorIds((current) => [...current, author.id]);
+      setNewAuthorName('');
+    } catch (error) { setQuickError(error.response?.data?.message || 'Không thể tạo tác giả.'); }
+  }
+  async function addPublisher() {
+    if (!newPublisherName.trim()) return;
+    try {
+      setQuickError('');
+      const publisher = await publishersApi.create({ name: newPublisherName.trim() });
+      await client.invalidateQueries({ queryKey: ['management', 'publishers'] });
+      setPublisherId(publisher.id);
+      setNewPublisherName('');
+    } catch (error) { setQuickError(error.response?.data?.message || 'Không thể tạo nhà xuất bản.'); }
   }
 
   const optionsLoading = authorsQuery.isPending || categoriesQuery.isPending || publishersQuery.isPending;
@@ -65,14 +91,16 @@ export default function BookFormDialog({ book, mutation, onClose }) {
         <div className={styles.formGrid}>
           <label className={styles.field}>Tên sách *<input name="title" maxLength="255" defaultValue={book?.title ?? ''} aria-invalid={Boolean(errors.title)} aria-describedby={errors.title ? 'title-error' : undefined} />{errors.title && <small id="title-error">{errors.title}</small>}</label>
           <label className={styles.field}>ISBN *<input name="isbn" maxLength="20" defaultValue={book?.isbn ?? ''} aria-invalid={Boolean(errors.isbn)} aria-describedby={errors.isbn ? 'isbn-error' : undefined} />{errors.isbn && <small id="isbn-error">{errors.isbn}</small>}</label>
-          <label className={styles.field}>Nhà xuất bản *<select name="publisherId" defaultValue={book?.publisherId ?? ''} aria-invalid={Boolean(errors.publisherId)}><option value="">Chọn nhà xuất bản</option>{publishersQuery.data?.map((publisher) => <option key={publisher.id} value={publisher.id}>{publisher.name}</option>)}</select>{errors.publisherId && <small>{errors.publisherId}</small>}</label>
+          <label className={styles.field}>Nhà xuất bản (có thể bổ sung sau)<select name="publisherId" value={publisherId} onChange={(event) => setPublisherId(event.target.value)}><option value="">Chưa xác định</option>{publishersQuery.data?.map((publisher) => <option key={publisher.id} value={publisher.id}>{publisher.name}</option>)}</select></label>
           <label className={styles.field}>Thể loại *<select name="categoryId" defaultValue={book?.categoryId ?? ''} aria-invalid={Boolean(errors.categoryId)}><option value="">Chọn thể loại</option>{categoriesQuery.data?.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select>{errors.categoryId && <small>{errors.categoryId}</small>}</label>
           <label className={styles.field}>Năm xuất bản *<input name="publicationYear" type="number" min="1" max={currentYear} defaultValue={book?.publicationYear ?? currentYear} aria-invalid={Boolean(errors.publicationYear)} />{errors.publicationYear && <small>{errors.publicationYear}</small>}</label>
           <label className={styles.field}>Ngôn ngữ<input name="language" maxLength="50" defaultValue={book?.language ?? ''} /></label>
           <label className={styles.field}>Số trang *<input name="pageCount" type="number" min="1" defaultValue={book?.pageCount ?? 1} aria-invalid={Boolean(errors.pageCount)} />{errors.pageCount && <small>{errors.pageCount}</small>}</label>
           <label className={styles.field}>Ảnh bìa (URL)<input name="coverImageUrl" type="url" maxLength="500" defaultValue={book?.coverImageUrl ?? ''} /></label>
           <label className={`${styles.field} ${styles.fullField}`}>Mô tả<textarea name="description" rows="4" defaultValue={book?.description ?? ''} /></label>
-          <fieldset className={`${styles.field} ${styles.fullField} ${styles.authorField}`}><legend>Tác giả</legend>{authorsQuery.data?.length ? <div className={styles.authorChoices}>{authorsQuery.data.map((author) => <label key={author.id}><input type="checkbox" checked={authorIds.includes(author.id)} onChange={() => toggleAuthor(author.id)} /><span>{author.name}</span></label>)}</div> : <p>Chưa có tác giả khả dụng.</p>}</fieldset>
+          <fieldset className={`${styles.field} ${styles.fullField} ${styles.authorField}`}><legend>Tác giả (không bắt buộc)</legend>{authorsQuery.data?.length ? <div className={styles.authorChoices}>{authorsQuery.data.map((author) => <label key={author.id}><input type="checkbox" checked={authorIds.includes(author.id)} onChange={() => toggleAuthor(author.id)} /><span>{author.name}</span></label>)}</div> : <p>Chưa có tác giả khả dụng.</p>}<div><input aria-label="Tên tác giả mới" value={newAuthorName} onChange={(event) => setNewAuthorName(event.target.value)} placeholder="Tên tác giả mới" /><button type="button" onClick={addAuthor}>＋ Tạo tác giả</button></div></fieldset>
+          <div className={`${styles.field} ${styles.fullField}`}><label>Nhà xuất bản mới<input value={newPublisherName} onChange={(event) => setNewPublisherName(event.target.value)} placeholder="Tên nhà xuất bản" /></label><button type="button" onClick={addPublisher}>＋ Tạo nhà xuất bản</button></div>
+          {quickError && <p className={`${styles.field} ${styles.fullField}`} role="alert">{quickError}</p>}
         </div>
         <ApiError error={mutation.error} />
         <footer className={styles.formActions}><button type="button" className={styles.secondaryButton} onClick={onClose} disabled={mutation.isPending}>Hủy</button><button type="submit" className={styles.primaryButton} disabled={mutation.isPending}>{mutation.isPending ? 'Đang lưu…' : book ? 'Lưu thay đổi' : 'Thêm sách'}</button></footer>

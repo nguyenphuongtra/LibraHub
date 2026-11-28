@@ -160,7 +160,7 @@ namespace LibraryManagementSystem_BE.Services
             short publicationYear,
             int pageCount,
             Guid categoryId,
-            Guid publisherId,
+            Guid? publisherId,
             string status,
             IReadOnlyCollection<Guid> authorIds)
         {
@@ -196,7 +196,7 @@ namespace LibraryManagementSystem_BE.Services
                     "Category not found.");
             }
 
-            if (await _publisherRepository.GetByIdAsync(publisherId) is null)
+            if (publisherId.HasValue && await _publisherRepository.GetByIdAsync(publisherId.Value) is null)
             {
                 throw new ArgumentException(
                     "Publisher not found.");
