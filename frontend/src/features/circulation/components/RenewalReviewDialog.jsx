@@ -6,6 +6,7 @@ import styles from './RenewalReviewDialog.module.css';
 const formatDate = (value) => value
   ? new Date(`${String(value).slice(0, 10)}T12:00:00`).toLocaleDateString('vi-VN')
   : '—';
+const money = (value) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(value ?? 0);
 
 export default function RenewalReviewDialog({ request, decision, onClose, onSuccess }) {
   const [rejectionReason, setRejectionReason] = useState('');
@@ -42,6 +43,7 @@ export default function RenewalReviewDialog({ request, decision, onClose, onSucc
       <div className={styles.requestSummary}>
         <span>Hạn trả ban đầu <strong>{formatDate(request.originalDueDate)}</strong></span>
         <span>Hạn mong muốn <strong>{formatDate(request.requestedDueDate)}</strong></span>
+        <span>Phí gia hạn <strong>{money(request.renewalFeeAmount)}</strong></span>
         <p><strong>Lý do của độc giả:</strong> {request.reason}</p>
       </div>
       <form onSubmit={submit}>
@@ -49,7 +51,7 @@ export default function RenewalReviewDialog({ request, decision, onClose, onSucc
           <textarea id="review-rejection-reason" rows={4} maxLength={500} value={rejectionReason} onChange={(event) => setRejectionReason(event.target.value)} required disabled={review.isPending} placeholder="Nhập lý do để thông báo cho độc giả…" />
           <span>{rejectionReason.length}/500 ký tự</span>
         </label>}
-        {!rejecting && <p className={styles.approvalNote}>Hạn trả mới chỉ được cập nhật bởi backend sau khi yêu cầu được duyệt.</p>}
+        {!rejecting && <p className={styles.approvalNote}>Phí trên sẽ được ghi nhận cùng lúc với việc duyệt yêu cầu. Hạn trả mới chỉ được cập nhật bởi backend sau khi yêu cầu được duyệt.</p>}
         {review.error && <ApiError error={review.error} />}
         <div className={styles.actions}>
           <button type="button" className={styles.cancel} onClick={onClose} disabled={review.isPending}>Hủy</button>

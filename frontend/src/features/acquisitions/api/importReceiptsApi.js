@@ -8,6 +8,8 @@ export const importReceiptsApi = {
   create: async (payload) => (await api.post('/api/ImportReceipts', payload)).data,
   update: async (id, payload) =>
     (await api.put(`/api/ImportReceipts/${encodeURIComponent(id)}`, payload)).data,
+  confirm: async (id) => (await api.post(`/api/ImportReceipts/${encodeURIComponent(id)}/confirm`)).data,
+  remove: async (id) => { await api.delete(`/api/ImportReceipts/${encodeURIComponent(id)}`); },
   remove: async (id) => {
     await api.delete(`/api/ImportReceipts/${encodeURIComponent(id)}`);
   },

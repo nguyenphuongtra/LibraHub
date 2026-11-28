@@ -9,7 +9,7 @@ import './admin-layout.css';
 const titles = {
   dashboard: 'Dashboard', roles: 'Vai trò và quyền', 'audit-logs': 'Nhật ký hoạt động', policies: 'Chính sách',
   books: 'Quản lý sách', copies: 'Bản sao và kho sách', circulation: 'Lập phiếu mượn', borrowings: 'Lập phiếu mượn', returns: 'Nhận trả sách', reservations: 'Đặt trước',
-  'book-copies': 'Quản lý bản sao', renewals: 'Yêu cầu gia hạn', acquisitions: 'Nhập sách', members: 'Bạn đọc', finance: 'Tài chính',
+  'book-copies': 'Quản lý bản sao', renewals: 'Yêu cầu gia hạn', acquisitions: 'Nhập sách', catalogs: 'Danh mục thư viện', locations: 'Vị trí kho', inventory: 'Báo cáo tồn kho', members: 'Bạn đọc', finance: 'Tài chính',
 };
 
 export default function BackOfficeLayout({ area }) {

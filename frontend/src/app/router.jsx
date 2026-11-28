@@ -26,6 +26,9 @@ import ReservationsManagementPage from '../features/management/pages/Reservation
 import AcquisitionsManagementPage from '../features/management/pages/AcquisitionsManagementPage';
 import MembersManagementPage from '../features/management/pages/MembersManagementPage';
 import FinanceManagementPage from '../features/management/pages/FinanceManagementPage';
+import CatalogManagementPage from '../features/management/pages/CatalogManagementPage';
+import LocationsManagementPage from '../features/management/pages/LocationsManagementPage';
+import InventoryReportPage from '../features/management/pages/InventoryReportPage';
 import RolesManagementPage from '../features/users/pages/RolesManagementPage';
 import AuditLogsPage from '../features/audit/pages/AuditLogsPage';
 import PoliciesManagementPage from '../features/policies/pages/PoliciesManagementPage';
@@ -67,6 +70,9 @@ export const router = createBrowserRouter([
       {path:'copies',element:<Navigate to="/management/book-copies" replace/>},
       {path:'reservations',element:<ReservationsManagementPage/>},
       {path:'acquisitions',element:<AcquisitionsManagementPage/>},
+      {path:'catalogs',element:<CatalogManagementPage/>},
+      {path:'locations',element:<LocationsManagementPage/>},
+      {path:'inventory',element:<InventoryReportPage/>},
       {path:'members',element:<MembersManagementPage/>},
       {path:'finance',element:<FinanceManagementPage/>},
       {path:'*',element:<p>Không tìm thấy trang quản lý.</p>},

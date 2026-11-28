@@ -25,6 +25,9 @@ namespace LibraryManagementSystem_BE.Models
         [Column(TypeName = "decimal(12,2)")]
         public decimal TotalAmount { get; set; }
 
+        [Required, MaxLength(20)]
+        public string Status { get; set; } = "Draft";
+
         [MaxLength(500)]
         public string? Note { get; set; }
 

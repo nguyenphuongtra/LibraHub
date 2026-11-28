@@ -30,8 +30,7 @@ namespace LibraryManagementSystem_BE.Models
         [Required]
         public Guid CategoryId { get; set; }
 
-        [Required]
-        public Guid PublisherId { get; set; }
+        public Guid? PublisherId { get; set; }
 
         [MaxLength(500)]
         public string? CoverImageUrl { get; set; }

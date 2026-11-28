@@ -20,7 +20,17 @@ public class PaymentsController(ApplicationDbContext db, FinanceService service)
         if (fineId.HasValue) query = query.Where(x => x.FineId == fineId);
         var totalCount = await query.CountAsync();
         var items = await query.OrderByDescending(x => x.PaymentDate).ThenBy(x => x.Id)
-            .Skip((pagination.PageNumber - 1) * pagination.PageSize).Take(pagination.PageSize).ToListAsync();
+            .Skip((pagination.PageNumber - 1) * pagination.PageSize).Take(pagination.PageSize)
+            .Select(x => new PaymentResponse
+            {
+                Id = x.Id, FineId = x.FineId, UserId = x.Fine.BorrowingDetail.Borrowing.UserId,
+                BorrowerName = x.Fine.BorrowingDetail.Borrowing.User!.FullName,
+                BorrowerCode = x.Fine.BorrowingDetail.Borrowing.User!.UserCode,
+                FineType = x.Fine.FineType, BookTitle = x.Fine.BorrowingDetail.BookCopy.Book!.Title,
+                CopyCode = x.Fine.BorrowingDetail.BookCopy.CopyCode, Amount = x.Amount,
+                PaymentDate = x.PaymentDate, PaymentMethod = x.PaymentMethod,
+                TransactionCode = x.TransactionCode, Status = x.Status, Note = x.Note
+            }).ToListAsync();
         return Ok(PaginationResult.Create(items, totalCount, pagination));
     }
     [HttpGet("{id:guid}")]

@@ -3,6 +3,7 @@ using LibraryManagementSystem_BE.DTOs.BookCopies;
 using LibraryManagementSystem_BE.Models;
 using LibraryManagementSystem_BE.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.SqlClient;
 
 namespace LibraryManagementSystem_BE.Services;
 
@@ -39,7 +40,7 @@ public class BookCopiesService(IBookCopiesRepository repository, ApplicationDbCo
         var condition = dto.Condition?.Trim() ?? "New";
         ValidateState(status, condition);
         var copyCode = NormalizeCopyCode(dto.CopyCode);
-        await EnsureCopyCodeAvailableAsync(copyCode);
+        if (copyCode != null) await EnsureCopyCodeAvailableAsync(copyCode);
 
         if (dto.ImportDetailId.HasValue && !await context.ImportDetails.AnyAsync(detail =>
                 detail.Id == dto.ImportDetailId.Value && detail.BookId == dto.BookId && detail.DeletedAt == null &&
@@ -52,7 +53,7 @@ public class BookCopiesService(IBookCopiesRepository repository, ApplicationDbCo
             BookId = dto.BookId,
             Book = book,
             ImportDetailId = dto.ImportDetailId,
-            CopyCode = copyCode,
+            CopyCode = copyCode ?? await GenerateCopyCodeAsync(book),
             LocationId = dto.LocationId,
             Location = location,
             Status = status,
@@ -62,8 +63,7 @@ public class BookCopiesService(IBookCopiesRepository repository, ApplicationDbCo
             CreatedAt = DateTime.UtcNow
         };
 
-        await repository.AddAsync(entity);
-        await repository.SaveChangesAsync();
+        await SaveCopyWithCodeRetryAsync(entity, book, dto.CopyCode == null);
         await queue.ProcessAsync(entity.BookId);
         await transaction.CommitAsync();
         return MapToResponseDto(entity);
@@ -90,7 +90,7 @@ public class BookCopiesService(IBookCopiesRepository repository, ApplicationDbCo
         {
             var copyCode = NormalizeCopyCode(dto.CopyCode);
             await EnsureCopyCodeAvailableAsync(copyCode, id);
-            entity.CopyCode = copyCode;
+            entity.CopyCode = copyCode!;
         }
         if (dto.LocationId.HasValue)
         {
@@ -137,10 +137,46 @@ public class BookCopiesService(IBookCopiesRepository repository, ApplicationDbCo
 
     private async Task EnsureCopyCodeAvailableAsync(string? copyCode, Guid? excludedId = null)
     {
-        if (copyCode != null && await context.BookCopies.AnyAsync(copy =>
+        if (copyCode == null) throw new ArgumentException("Copy code is required.");
+        if (await context.BookCopies.AnyAsync(copy =>
                 copy.CopyCode == copyCode && (!excludedId.HasValue || copy.Id != excludedId.Value)))
             throw new InvalidOperationException($"Book copy code '{copyCode}' already exists.");
     }
+
+    private async Task SaveCopyWithCodeRetryAsync(BookCopies entity, Book book, bool generated)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                await repository.AddAsync(entity);
+                await repository.SaveChangesAsync();
+                return;
+            }
+            catch (DbUpdateException ex) when (generated && attempt < 4 && IsCopyCodeUniqueViolation(ex))
+            {
+                context.Entry(entity).State = EntityState.Detached;
+                entity.CopyCode = await GenerateCopyCodeAsync(book);
+            }
+        }
+    }
+
+    private async Task<string> GenerateCopyCodeAsync(Book book)
+    {
+        var prefix = new string(book.ISBN.Where(char.IsLetterOrDigit).ToArray());
+        prefix = prefix.Length > 8 ? prefix[^8..] : prefix;
+        if (string.IsNullOrWhiteSpace(prefix)) prefix = "BOOK";
+        var codes = await context.BookCopies.AsNoTracking()
+            .Where(copy => copy.CopyCode != null && copy.CopyCode.StartsWith($"{prefix}-"))
+            .Select(copy => copy.CopyCode!)
+            .ToListAsync();
+        var next = codes.Select(code => int.TryParse(code[(code.LastIndexOf('-') + 1)..], out var value) ? value : 0)
+            .DefaultIfEmpty(0).Max() + 1;
+        return $"{prefix}-{next:D5}";
+    }
+
+    private static bool IsCopyCodeUniqueViolation(DbUpdateException ex)
+        => ex.InnerException is SqlException sql && sql.Number is 2601 or 2627;
 
     private static string? NormalizeCopyCode(string? copyCode)
     {

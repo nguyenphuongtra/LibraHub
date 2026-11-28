@@ -12,6 +12,7 @@ namespace LibraryManagementSystem_BE.DTOs.ImportReceipts
         public Guid CreatedBy { get; set; }
         public string? CreatedByName { get; set; }
         public decimal TotalAmount { get; set; }
+        public string Status { get; set; } = "Draft";
         public string? Note { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }

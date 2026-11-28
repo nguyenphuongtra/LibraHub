@@ -55,7 +55,7 @@ export default function ReturnCopyDialog({ item, onClose, onSuccess }) {
           <textarea id="returned-copy-note" rows={3} maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} disabled={returnCopy.isPending} placeholder="Ghi chú tình trạng khi nhận…" />
         </label>
         {returnCopy.error && <ApiError error={returnCopy.error} />}
-        <p className={styles.backendNote}>Backend sẽ cập nhật trạng thái phiếu, bản sao, khoản phạt và hàng đợi đặt trước.</p>
+        <p className={styles.backendNote}>Hệ thống sẽ cập nhật trạng thái phiếu, bản sao, khoản phạt và hàng đợi đặt trước.</p>
         <div className={styles.actions}><button type="button" className={styles.cancel} onClick={onClose} disabled={returnCopy.isPending}>Quay lại</button><button type="submit" className={styles.confirm} disabled={returnCopy.isPending || item.detail.returnDate}>{returnCopy.isPending ? 'Đang ghi nhận…' : 'Xác nhận trả'}</button></div>
       </form>
     </section>

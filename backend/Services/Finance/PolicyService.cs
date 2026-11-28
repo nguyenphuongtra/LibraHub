@@ -357,7 +357,7 @@ public class PolicyService(ApplicationDbContext db)
         int requestedCount,
         DateOnly? requestedDueDate)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = LibraryBusinessDate.Today();
 
         var user = await db.Users
             .Include(x => x.Membership)
@@ -388,13 +388,16 @@ public class PolicyService(ApplicationDbContext db)
                 x.Borrowing.UserId == userId &&
                 x.ReturnDate == null);
 
-        var hasOverdueBooks = await active.AnyAsync(x =>
-            x.DueDate < today);
+        var overdueCopies = await active
+            .Where(x => x.DueDate < today)
+            .OrderBy(x => x.DueDate)
+            .Select(x => new { x.BookCopy.CopyCode, x.DueDate })
+            .ToListAsync();
 
-        if (hasOverdueBooks)
+        if (overdueCopies.Count > 0)
         {
             throw new InvalidOperationException(
-                "Overdue books must be returned first.");
+                $"Việc mượn sách sẽ bị tạm dừng cho đến khi sách quá hạn được trả lại và mọi khoản phí phạt quá hạn được thanh toán. Vui lòng trả lại những cuốn sách này trước: {string.Join(", ", overdueCopies.Select(x => $"{x.CopyCode} (due {x.DueDate:yyyy-MM-dd})"))}.");
         }
 
         var activeCount = await active.CountAsync();
@@ -406,7 +409,7 @@ public class PolicyService(ApplicationDbContext db)
         }
 
         if (await db.FineAssessments.AnyAsync(x => x.Status == "Pending" && x.BorrowingDetail.Borrowing.UserId == userId))
-            throw new InvalidOperationException("Pending return charges must be assessed before borrowing again.");
+            throw new InvalidOperationException("Borrowing is blocked until pending return charges are assessed and paid.");
 
         var hasOutstandingFines = await db.Fines.AnyAsync(x =>
             x.BorrowingDetail.Borrowing.UserId == userId &&
@@ -417,7 +420,7 @@ public class PolicyService(ApplicationDbContext db)
         if (hasOutstandingFines)
         {
             throw new InvalidOperationException(
-                "Outstanding fines must be settled first.");
+                "Borrowing is blocked until all outstanding fines are paid.");
         }
 
         var limit = today.AddDays(policy.BorrowDays);

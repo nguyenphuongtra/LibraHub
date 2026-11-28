@@ -17,7 +17,7 @@ namespace LibraryManagementSystem_BE.DTOs.Books
         public int PageCount { get; set; }
         public Guid CategoryId { get; set; }
         public string? CategoryName { get; set; }
-        public Guid PublisherId { get; set; }
+        public Guid? PublisherId { get; set; }
         public string? PublisherName { get; set; }
         public List<BookAuthorSummaryDto> Authors { get; set; } = new();
         public string? CoverImageUrl { get; set; }

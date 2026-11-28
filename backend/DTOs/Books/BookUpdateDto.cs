@@ -18,8 +18,7 @@ namespace LibraryManagementSystem_BE.DTOs.Books
         public int PageCount { get; set; }
         [Required]
         public Guid CategoryId { get; set; }
-        [Required]
-        public Guid PublisherId { get; set; }
+        public Guid? PublisherId { get; set; }
 
         public List<Guid> AuthorIds { get; set; } = new();
         [MaxLength(500), Url]

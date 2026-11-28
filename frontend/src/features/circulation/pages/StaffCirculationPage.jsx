@@ -54,13 +54,13 @@ export default function StaffCirculationPage() {
     </header>
 
     {message && <div className={styles.success} role="status">{message}<button type="button" onClick={() => setMessage('')} aria-label="Đóng thông báo">×</button></div>}
-    <BorrowingCreateForm onCreated={(borrowing) => setMessage(`Đã tạo phiếu ${String(borrowing.id).slice(0, 8).toUpperCase()}. Hạn trả do backend tính theo policy.`)} />
+    <BorrowingCreateForm onCreated={(borrowing) => setMessage(`Đã tạo phiếu ${String(borrowing.id).slice(0, 8).toUpperCase()}. Hạn trả do Hệ thống tính theo policy.`)} />
 
     {recentReturnedBookId && <section className={styles.readyPanel} aria-labelledby="ready-reservations-heading">
       <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>HÀNG ĐỢI ĐẶT TRƯỚC</p><h2 id="ready-reservations-heading">Phân bổ sau khi trả sách</h2></div><span className={styles.smallNote}>Đầu sách vừa trả</span></div>
       {readyReservations.isPending && <p className={styles.loading} role="status">Đang cập nhật trạng thái hàng đợi…</p>}
       {readyReservations.error && <ApiError error={readyReservations.error} onRetry={() => readyReservations.refetch()} />}
-      {!readyReservations.isPending && !readyReservations.error && readyItems.length === 0 && <p className={styles.emptyQueue}>Backend chưa phân bổ bản sao sẵn sàng nhận cho lượt đặt trước tiếp theo.</p>}
+      {!readyReservations.isPending && !readyReservations.error && readyItems.length === 0 && <p className={styles.emptyQueue}>Hệ thống chưa phân bổ bản sao sẵn sàng nhận cho lượt đặt trước tiếp theo.</p>}
       {!readyReservations.isPending && !readyReservations.error && readyItems.map((reservation) => <article className={styles.readyReservation} key={reservation.id}><div><strong>{reservation.bookTitle || 'Đầu sách'}</strong><span>Bản sao {reservation.copyCode || reservation.bookCopyId}</span></div><span className={styles.readyBadge}>Sẵn sàng nhận</span><small>{reservation.pickupExpiresAt ? `Nhận trước ${new Date(reservation.pickupExpiresAt).toLocaleString('vi-VN')}` : 'Đã phân bổ bởi backend'}</small></article>)}
     </section>}
 
@@ -83,6 +83,6 @@ export default function StaffCirculationPage() {
         </article>)}
       </div>}
     </section>
-    {returnTarget && <ReturnCopyDialog item={returnTarget} onClose={() => setReturnTarget(null)} onSuccess={() => { setRecentReturnedBookId(returnTarget.detail.bookId); setReturnTarget(null); setMessage(`Đã ghi nhận trả bản ${returnTarget.detail.copyCode || 'sách'}. Backend đã cập nhật phiếu và xử lý hàng đợi đặt trước.`); }} />}
+    {returnTarget && <ReturnCopyDialog item={returnTarget} onClose={() => setReturnTarget(null)} onSuccess={() => { setRecentReturnedBookId(returnTarget.detail.bookId); setReturnTarget(null); setMessage(`Đã ghi nhận trả bản ${returnTarget.detail.copyCode || 'sách'}. Hệ thống đã cập nhật phiếu và xử lý hàng đợi đặt trước.`); }} />}
   </div>;
 }

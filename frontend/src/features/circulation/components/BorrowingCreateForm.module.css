@@ -748,6 +748,47 @@
     padding: 18px;
   }
 }
+.membershipWarning {
+  margin: 0 0 12px;
+  padding: 10px;
+  border: 1px solid #f0b8bd;
+  border-radius: 6px;
+  background: #fff1f2;
+  color: #a62832;
+  font-size: 10px;
+  line-height: 1.45;
+}
+.printSection {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #b9d2c2;
+  border-radius: 7px;
+  background: #f4f8f5;
+}
+.printSection h4 {
+  margin: 0 0 5px;
+  color: #236b45;
+  font-size: 12px;
+}
+.printSection p {
+  margin: 0 0 9px;
+  color: #65786d;
+  font-size: 10px;
+  line-height: 1.45;
+}
+.printButton {
+  width: 100%;
+  min-height: 39px;
+  border: 1px solid #287b50;
+  border-radius: 6px;
+  background: #287b50;
+  color: #fff;
+  font: 650 11px system-ui, sans-serif;
+  cursor: pointer;
+}
+.printButton:hover {
+  background: #1e633f;
+}
 @media (max-width: 650px) {
   .checkoutGrid {
     grid-template-columns: 1fr;

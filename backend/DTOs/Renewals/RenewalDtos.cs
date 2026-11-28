@@ -16,6 +16,11 @@ public class RenewalReviewDto
     [MaxLength(500)] public string? RejectionReason { get; set; }
 }
 
+public class RenewalFeePreviewDto
+{
+    public decimal Amount { get; set; }
+}
+
 public class RenewalResponseDto
 {
     public Guid Id { get; set; }
@@ -26,6 +31,7 @@ public class RenewalResponseDto
     public string? CopyCode { get; set; }
     public DateOnly OriginalDueDate { get; set; }
     public DateOnly RequestedDueDate { get; set; }
+    public decimal RenewalFeeAmount { get; set; }
     public string Reason { get; set; } = "";
     public string Status { get; set; } = "";
     public DateTime RequestedAt { get; set; }

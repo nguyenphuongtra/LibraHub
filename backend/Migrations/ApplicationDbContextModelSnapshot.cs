@@ -130,7 +130,7 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.Property<short>("PublicationYear")
                         .HasColumnType("smallint");
 
-                    b.Property<Guid>("PublisherId")
+                    b.Property<Guid?>("PublisherId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Status")
@@ -190,6 +190,7 @@ namespace LibraryManagementSystem_BE.Migrations
                         .HasColumnType("varchar(20)");
 
                     b.Property<string>("CopyCode")
+                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("varchar(50)");
 
@@ -691,6 +692,11 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.Property<decimal>("TotalAmount")
                         .HasColumnType("decimal(12,2)");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
@@ -992,6 +998,12 @@ namespace LibraryManagementSystem_BE.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<decimal>("RenewalFeeAmount")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<Guid?>("RenewalFeePolicyId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime>("RequestedAt")
                         .HasColumnType("datetime2");
 
@@ -1020,6 +1032,8 @@ namespace LibraryManagementSystem_BE.Migrations
                     b.HasIndex("BorrowingDetailId")
                         .IsUnique()
                         .HasFilter("[Status] = 'Pending'");
+
+                    b.HasIndex("RenewalFeePolicyId");
 
                     b.HasIndex("ReviewedBy");
 
@@ -1574,6 +1588,11 @@ namespace LibraryManagementSystem_BE.Migrations
                         .HasForeignKey("BorrowingDetailId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("LibraryManagementSystem_BE.Models.FinePolicy", null)
+                        .WithMany()
+                        .HasForeignKey("RenewalFeePolicyId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("LibraryManagementSystem_BE.Models.User", null)
                         .WithMany()

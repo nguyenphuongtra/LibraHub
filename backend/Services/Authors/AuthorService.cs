@@ -5,16 +5,20 @@ using System.Threading.Tasks;
 using LibraryManagementSystem_BE.DTOs.Authors;
 using LibraryManagementSystem_BE.Models;
 using LibraryManagementSystem_BE.Repositories;
+using LibraryManagementSystem_BE.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace LibraryManagementSystem_BE.Services
 {
     public class AuthorService : IAuthorService
     {
         private readonly IAuthorRepository _authorRepository;
+        private readonly ApplicationDbContext _context;
 
-        public AuthorService(IAuthorRepository authorRepository)
+        public AuthorService(IAuthorRepository authorRepository, ApplicationDbContext context)
         {
             _authorRepository = authorRepository;
+            _context = context;
         }
 
         public async Task<IEnumerable<AuthorResponseDto>> GetAllAsync(string? keyword = null, string? nationality = null)
@@ -107,7 +111,9 @@ namespace LibraryManagementSystem_BE.Services
             if (author == null)
                 throw new KeyNotFoundException($"Author with ID {id} not found.");
 
-            // Soft delete
+            if (await _context.BookAuthors.AnyAsync(link => link.AuthorId == id && link.Book != null && link.Book.DeletedAt == null))
+                throw new InvalidOperationException("Cannot deactivate an author linked to an active book. Remove the author from those books first.");
+
             author.DeletedAt = DateTime.UtcNow;
 
             await _authorRepository.UpdateAsync(author);

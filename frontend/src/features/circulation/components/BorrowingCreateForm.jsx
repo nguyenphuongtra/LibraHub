@@ -4,7 +4,121 @@ import { useCreateStaffBorrowing, useStaffBookCopies, useStaffBookSearch, useSta
 import styles from './BorrowingCreateForm.module.css';
 
 const isActive = (status) => status === 0 || status === 'Active';
-const formatDate = (value) => value ? new Date(`${String(value).slice(0, 10)}T12:00:00`).toLocaleDateString('vi-VN') : 'Backend sẽ tính theo chính sách';
+const formatDate = (value) => value ? new Date(`${String(value).slice(0, 10)}T12:00:00`).toLocaleDateString('vi-VN') : 'Hệ thống sẽ tính theo chính sách';
+const escapeHtml = (value) => String(value ?? '')
+  .replaceAll('&', '&amp;')
+  .replaceAll('<', '&lt;')
+  .replaceAll('>', '&gt;')
+  .replaceAll('"', '&quot;')
+  .replaceAll("'", '&#039;');
+
+function printBorrowingSlip(snapshot) {
+  if (!snapshot) return;
+
+  const iframe = document.createElement('iframe');
+  iframe.setAttribute('title', 'Phiếu mượn');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  document.body.appendChild(iframe);
+
+  const borrowing = snapshot.borrowing;
+  const details = borrowing?.details?.length
+    ? borrowing.details
+    : snapshot.copies.map((copy) => ({
+      copyCode: copy.copyCode,
+      bookTitle: copy.bookTitle,
+      locationCode: copy.locationCode,
+      conditionOnBorrow: copy.condition,
+    }));
+
+  const rows = details.map((detail, index) => `
+    <tr>
+      <td>${index + 1}</td>
+      <td>${escapeHtml(detail.bookTitle || detail.title || 'Không có tên sách')}</td>
+      <td>${escapeHtml(detail.copyCode || '—')}</td>
+      <td>${escapeHtml(detail.locationCode || '—')}</td>
+    </tr>`).join('');
+
+  const borrowingCode = borrowing?.id ? String(borrowing.id).slice(0, 8).toUpperCase() : '—';
+  const memberCode = snapshot.member?.userCode || '—';
+  const memberName = snapshot.member?.fullName || borrowing?.borrowerName || '—';
+  const memberContact = [snapshot.member?.email, snapshot.member?.phoneNumber].filter(Boolean).join(' · ') || '—';
+  const borrowDate = formatDate(borrowing?.borrowDate || snapshot.createdAt);
+  const dueDate = formatDate(borrowing?.dueDate);
+
+  const documentHtml = `<!doctype html>
+  <html lang="vi">
+    <head>
+      <meta charset="utf-8" />
+      <title>Phiếu mượn ${escapeHtml(borrowingCode)}</title>
+      <style>
+        @page { size: A4 portrait; margin: 14mm; }
+        * { box-sizing: border-box; }
+        body { margin: 0; color: #172033; font-family: Arial, "Helvetica Neue", sans-serif; font-size: 12px; }
+        .slip { max-width: 190mm; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 12px; border-bottom: 2px solid #1f5f46; }
+        .library-name { color: #1f5f46; font-size: 15px; font-weight: 700; text-transform: uppercase; }
+        .title { margin: 8px 0 3px; font-size: 22px; }
+        .code { color: #64748b; font-size: 11px; }
+        .date-box { text-align: right; }
+        .section { margin-top: 18px; }
+        .section-title { margin: 0 0 8px; color: #1f5f46; font-size: 13px; text-transform: uppercase; }
+        .info { width: 100%; border-collapse: collapse; }
+        .info td { width: 50%; padding: 7px 10px; border: 1px solid #dce4df; vertical-align: top; }
+        .label { display: block; margin-bottom: 3px; color: #64748b; font-size: 10px; }
+        table.books { width: 100%; border-collapse: collapse; }
+        table.books th, table.books td { border: 1px solid #dce4df; padding: 8px; text-align: left; }
+        table.books th { background: #eef5f1; color: #315846; }
+        table.books th:first-child, table.books td:first-child { width: 28px; text-align: center; }
+        .note { min-height: 42px; padding: 8px; border: 1px solid #dce4df; }
+        .signatures { display: flex; justify-content: space-between; margin-top: 28px; }
+        .signature { width: 38%; text-align: center; }
+        .signature strong { display: block; margin-bottom: 42px; }
+        .signature span { display: block; border-top: 1px solid #aebbb4; padding-top: 5px; }
+      </style>
+    </head>
+    <body>
+      <main class="slip">
+        <header class="header">
+          <div><div class="library-name">Thư viện LibraHub</div><h1 class="title">PHIẾU MƯỢN SÁCH</h1><div class="code">Mã phiếu: ${escapeHtml(borrowingCode)}</div></div>
+          <div class="date-box"><div>Ngày in: ${escapeHtml(new Date().toLocaleDateString('vi-VN'))}</div></div>
+        </header>
+        <section class="section">
+          <h2 class="section-title">Thông tin độc giả</h2>
+          <table class="info"><tbody>
+            <tr><td><span class="label">Họ và tên</span><strong>${escapeHtml(memberName)}</strong></td><td><span class="label">Mã thành viên</span><strong>${escapeHtml(memberCode)}</strong></td></tr>
+            <tr><td><span class="label">Liên hệ</span>${escapeHtml(memberContact)}</td><td><span class="label">Ngày mượn / Hạn trả</span>${escapeHtml(borrowDate)} — ${escapeHtml(dueDate)}</td></tr>
+          </tbody></table>
+        </section>
+        <section class="section">
+          <h2 class="section-title">Danh sách sách mượn (${details.length} bản sao)</h2>
+          <table class="books"><thead><tr><th>STT</th><th>Tên sách</th><th>Mã bản sao</th><th>Vị trí</th></tr></thead><tbody>${rows}</tbody></table>
+        </section>
+        <section class="section"><h2 class="section-title">Ghi chú</h2><div class="note">${escapeHtml(snapshot.note || 'Không có ghi chú.')}</div></section>
+        <div class="signatures">
+          <div class="signature"><strong>Người mượn</strong><span>Ký và ghi rõ họ tên</span></div>
+          <div class="signature"><strong>Thủ thư</strong><span>Ký và ghi rõ họ tên</span></div>
+        </div>
+      </main>
+    </body>
+  </html>`;
+
+  iframe.onload = () => {
+    iframe.contentWindow?.focus();
+    iframe.contentWindow?.print();
+  };
+  iframe.srcdoc = documentHtml;
+
+  const cleanup = () => {
+    window.removeEventListener('afterprint', cleanup);
+    setTimeout(() => iframe.remove(), 100);
+  };
+  window.addEventListener('afterprint', cleanup);
+}
 
 export default function BorrowingCreateForm({ onCreated }) {
   const [memberSearch, setMemberSearch] = useState('');
@@ -16,6 +130,8 @@ export default function BorrowingCreateForm({ onCreated }) {
   const [selectedCopies, setSelectedCopies] = useState([]);
   const [note, setNote] = useState('');
   const [createdBorrowing, setCreatedBorrowing] = useState(null);
+  const [printSnapshot, setPrintSnapshot] = useState(null);
+  const [membershipWarning, setMembershipWarning] = useState('');
   const membersQuery = useStaffMembers(memberLookupTerm);
   const booksQuery = useStaffBookSearch(bookLookupTerm);
   const copiesQuery = useStaffBookCopies(selectedBook?.id);
@@ -24,6 +140,7 @@ export default function BorrowingCreateForm({ onCreated }) {
   const books = booksQuery.data ?? [];
   const availableCopies = (copiesQuery.data ?? []).filter((copy) => copy.status === 'Available' && !['Damaged', 'Lost'].includes(copy.condition));
   const selectedBookCount = new Set(selectedCopies.map((copy) => copy.bookId)).size;
+  const memberHasMembership = Boolean(selectedMember?.membershipId);
 
   function lookupMember(event) {
     event.preventDefault();
@@ -32,6 +149,8 @@ export default function BorrowingCreateForm({ onCreated }) {
     setSelectedMember(null);
     setSelectedCopies([]);
     setCreatedBorrowing(null);
+    setPrintSnapshot(null);
+    setMembershipWarning('');
     setSelectedBook(null);
     setBookSearch('');
     setBookLookupTerm('');
@@ -57,13 +176,26 @@ export default function BorrowingCreateForm({ onCreated }) {
 
   async function confirmCreate() {
     if (create.isPending || !selectedMember || selectedCopies.length === 0) return;
+    if (!memberHasMembership) {
+      setMembershipWarning('Độc giả chưa được gán hạng thẻ. Vui lòng gán hạng thẻ trước khi lập phiếu mượn.');
+      return;
+    }
+    setMembershipWarning('');
     try {
       const borrowing = await create.mutateAsync({
         userId: selectedMember.id,
         bookCopyIds: selectedCopies.map((copy) => copy.id),
         note: note.trim() || null,
       });
+      const snapshot = {
+        borrowing,
+        member: selectedMember,
+        copies: [...selectedCopies],
+        note: note.trim(),
+        createdAt: borrowing.borrowDate || new Date().toISOString(),
+      };
       setCreatedBorrowing(borrowing);
+      setPrintSnapshot(snapshot);
       onCreated(borrowing);
       setMemberSearch('');
       setMemberLookupTerm('');
@@ -105,7 +237,7 @@ export default function BorrowingCreateForm({ onCreated }) {
             {members.map((member) => <article className={`${styles.memberCard} ${selectedMember?.id === member.id ? styles.memberSelected : ''}`} key={member.id}>
               <div className={styles.memberAvatar} aria-hidden="true">{member.fullName?.trim().charAt(0)?.toLocaleUpperCase() || '?'}</div>
               <div className={styles.memberDetails}><strong>{member.fullName} · {member.userCode}</strong><span>{member.email}{member.phoneNumber ? ` · ${member.phoneNumber}` : ''}</span><small>{member.membershipId ? 'Đã gán hạng thẻ' : 'Chưa gán hạng thẻ'} · {isActive(member.status) ? 'Tài khoản hoạt động' : `Tài khoản ${typeof member.status === 'number' ? ['đang hoạt động', 'không hoạt động', 'bị khóa', 'hết hạn'][member.status] ?? 'không khả dụng' : member.status}`}</small></div>
-              <button type="button" className={styles.memberSelect} disabled={!isActive(member.status)} onClick={() => { setSelectedMember(member); setSelectedCopies([]); setCreatedBorrowing(null); }}>{selectedMember?.id === member.id ? 'Đã chọn' : 'Chọn'}</button>
+              <button type="button" className={styles.memberSelect} disabled={!isActive(member.status)} onClick={() => { setSelectedMember(member); setSelectedCopies([]); setCreatedBorrowing(null); setPrintSnapshot(null); setMembershipWarning(member.membershipId ? '' : 'Độc giả chưa được gán hạng thẻ. Vui lòng gán hạng thẻ trước khi lập phiếu mượn.'); }}>{selectedMember?.id === member.id ? 'Đã chọn' : 'Chọn'}</button>
             </article>)}
           </div>}
           {selectedMember && <div className={styles.selectedMemberNotice}>Độc giả đang lập phiếu: <strong>{selectedMember.fullName}</strong> · {selectedMember.userCode}<button type="button" onClick={() => { setSelectedMember(null); setSelectedCopies([]); }}>Đổi độc giả</button></div>}
@@ -158,7 +290,7 @@ export default function BorrowingCreateForm({ onCreated }) {
         <dl className={styles.summaryDetails}>
           <div><dt>Độc giả</dt><dd>{selectedMember ? `${selectedMember.fullName} · ${selectedMember.userCode}` : 'Chưa chọn độc giả'}</dd></div>
           <div><dt>Ngày mượn</dt><dd>{new Date().toLocaleDateString('vi-VN')}</dd></div>
-          <div><dt>Hạn trả</dt><dd>{createdBorrowing ? formatDate(createdBorrowing.dueDate) : 'Backend xác định theo policy'}</dd></div>
+          <div><dt>Hạn trả</dt><dd>{createdBorrowing ? formatDate(createdBorrowing.dueDate) : 'Hệ Thống xác định theo policy'}</dd></div>
           <div><dt>Đầu sách trong phiếu</dt><dd><strong>{selectedBookCount}</strong></dd></div>
           <div><dt>Tổng số bản sao</dt><dd><strong>{selectedCopies.length}</strong></dd></div>
         </dl>
@@ -166,8 +298,14 @@ export default function BorrowingCreateForm({ onCreated }) {
           <textarea id="borrowing-note" rows={4} maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Ghi chú tình trạng sách hoặc bàn giao" />
         </label>
         <span className={styles.noteCount}>{note.length} / 500 ký tự</span>
-        <button type="button" className={styles.confirmButton} disabled={!selectedMember || selectedCopies.length === 0 || create.isPending} onClick={confirmCreate}>{create.isPending ? 'Đang xác nhận…' : 'Xác nhận mượn'}</button>
-        <p className={styles.summaryFootnote}>Hạn trả và các điều kiện thành viên do backend kiểm tra theo chính sách hiện hành.</p>
+        {membershipWarning && <div className={styles.membershipWarning} role="alert">{membershipWarning}</div>}
+        <button type="button" className={styles.confirmButton} disabled={!selectedMember || !memberHasMembership || selectedCopies.length === 0 || create.isPending} onClick={confirmCreate}>{create.isPending ? 'Đang xác nhận…' : 'Xác nhận mượn'}</button>
+        {printSnapshot && <div className={styles.printSection}>
+          <h4>In phiếu mượn</h4>
+          <p>Bạn có muốn lưu phiếu này dưới dạng PDF không?</p>
+          <button type="button" className={styles.printButton} onClick={() => printBorrowingSlip(printSnapshot)}>In phiếu mượn</button>
+        </div>}
+        <p className={styles.summaryFootnote}>Hạn trả và các điều kiện thành viên do Hệ thống kiểm tra theo chính sách hiện hành.</p>
       </aside>
     </div>
   </section>;

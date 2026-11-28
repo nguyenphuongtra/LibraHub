@@ -209,6 +209,7 @@ export default function BorrowingsPage() {
               <div><dt>Ngày gửi</dt><dd>{formatDate(request.requestedAt)}</dd></div>
               <div><dt>Hạn trả cũ</dt><dd>{formatDate(request.originalDueDate)}</dd></div>
               <div><dt>Hạn mong muốn</dt><dd>{formatDate(request.requestedDueDate)}</dd></div>
+              <div><dt>Phí gia hạn</dt><dd>{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(request.renewalFeeAmount ?? 0)}</dd></div>
             </dl>
             <p className={styles.historyReason}><strong>Lý do:</strong> {request.reason}</p>
             {request.status === 'Rejected' && request.rejectionReason && <p className={styles.rejectionReason}><strong>Lý do từ chối:</strong> {request.rejectionReason}</p>}

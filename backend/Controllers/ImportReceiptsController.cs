@@ -72,6 +72,18 @@ namespace LibraryManagementSystem_BE.Controllers
             {
                 return NotFound(new { message = ex.Message });
             }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { message = ex.Message });
+            }
+        }
+
+        [HttpPost("{id:guid}/confirm")]
+        public async Task<IActionResult> Confirm(Guid id)
+        {
+            try { return Ok(await _importReceiptService.ConfirmAsync(id)); }
+            catch (KeyNotFoundException ex) { return NotFound(new { message = ex.Message }); }
+            catch (InvalidOperationException ex) { return Conflict(new { message = ex.Message }); }
         }
 
         [HttpDelete("{id:guid}")]
@@ -85,6 +97,10 @@ namespace LibraryManagementSystem_BE.Controllers
             catch (KeyNotFoundException ex)
             {
                 return NotFound(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { message = ex.Message });
             }
         }
     }
