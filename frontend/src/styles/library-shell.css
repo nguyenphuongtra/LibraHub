@@ -319,3 +319,7 @@
 .lh-header-inner {
   width: 100%;
 }
+
+/* Ảnh / chữ cái trong nút avatar ở Header */
+.lh-avatar { overflow: hidden; }
+.lh-avatar-img { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; font-size: 14px; font-weight: 700; color: var(--lh-blue); }

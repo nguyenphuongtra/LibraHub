@@ -1,0 +1,15 @@
+.region { position: fixed; top: 84px; right: 24px; z-index: 1000; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.toast { pointer-events: auto; display: flex; align-items: center; gap: 12px; min-width: 280px; max-width: min(420px, calc(100vw - 32px)); padding: 12px 14px; background: #fff; border: 1px solid var(--lh-border); border-left-width: 4px; border-radius: 12px; box-shadow: 0 10px 30px #0f172a26; }
+.success { border-left-color: #10b981; }
+.error { border-left-color: #ef4444; }
+.icon { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: 14px; font-weight: 700; color: #fff; }
+.success .icon { background: #10b981; }
+.error .icon { background: #ef4444; }
+.message { flex: 1; margin: 0; font-size: 14px; line-height: 1.4; color: var(--lh-ink); }
+.close { flex: none; width: 28px; height: 28px; padding: 0; background: transparent; border: 0; border-radius: 8px; color: var(--lh-muted); font-size: 20px; line-height: 1; cursor: pointer; }
+.close:hover { background: #f1f5f9; color: var(--lh-ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .toast { animation: slideIn 0.22s ease-out; }
+}
+@keyframes slideIn { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@media (max-width: 560px) { .region { top: 76px; right: 16px; left: 16px; } .toast { max-width: none; } }

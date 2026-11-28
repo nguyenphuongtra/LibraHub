@@ -33,6 +33,7 @@ import RolesManagementPage from '../features/users/pages/RolesManagementPage';
 import AuditLogsPage from '../features/audit/pages/AuditLogsPage';
 import PoliciesManagementPage from '../features/policies/pages/PoliciesManagementPage';
 import AccountsManagementPage from '../features/users/pages/AccountsManagementPage';
+import ProfilePage from '../features/profile/pages/ProfilePage';
 export const router = createBrowserRouter([
   {path:'/login',element:<LoginPage/>},
   {path:'/register',element:<RegisterPage/>},
@@ -86,7 +87,7 @@ export const router = createBrowserRouter([
     {path:'/reservations',element:<MyReservationsPage/>},
     {path:'/fines',element:<FeaturePlaceholder title="Tiền phạt"/>},
     {path:'/notifications',element:<FeaturePlaceholder title="Thông báo"/>},
-    {path:'/profile',element:<FeaturePlaceholder title="Hồ sơ cá nhân"/>},
+    {path:'/profile',element:<ProfilePage/>},
     {path:'*',element:<p>Không tìm thấy trang.</p>},
   ]}
 ]);
