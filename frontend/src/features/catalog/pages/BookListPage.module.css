@@ -48,7 +48,7 @@
 }
 .itemsGrid {
   grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
-  align-items: start;
+  align-items: stretch;
 }
 .itemsList {
   grid-template-columns: minmax(0, 1fr);

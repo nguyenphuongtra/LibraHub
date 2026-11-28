@@ -11,6 +11,11 @@ export const usersApi = {
   remove: async (id) => {
     await api.delete(`/api/Users/${encodeURIComponent(id)}`);
   },
+  uploadAvatar: async (id, file, { signal, onUploadProgress } = {}) => {
+    const formData = new FormData();
+    formData.append('File', file);
+    return (await api.post(`/api/Users/${encodeURIComponent(id)}/avatar`, formData, { signal, onUploadProgress })).data.data;
+  },
   changePassword: async (id, payload) =>
     (await api.put(`/api/Users/${encodeURIComponent(id)}/change-password`, payload)).data.data,
 };

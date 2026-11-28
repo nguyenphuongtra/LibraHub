@@ -75,11 +75,6 @@ export default function BookCard({
             <ArrowUpRightIcon size={16} className={styles.arrow} />
           </div>
         </div>
-      </article>
-      <div className={styles.actions}>
-        <Link className={styles.detail} to={detailPath} aria-label={`Xem chi tiết ${book.title}`}>
-          Xem chi tiết
-        </Link>
         {canReserve && (
           <button
             type="button"
@@ -91,7 +86,7 @@ export default function BookCard({
             {reserved ? 'Đã đặt trước' : reserving ? 'Đang đặt…' : 'Đặt trước'}
           </button>
         )}
-      </div>
+      </article>
     </li>
   );
 }
