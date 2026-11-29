@@ -43,7 +43,7 @@ export default function RenewalRequestsPage() {
 
   return <div className={styles.page}>
     <header className={styles.pageHead}>
-      <div><p className={styles.eyebrow}>NGHIỆP VỤ THƯ VIỆN · LƯU THÔNG</p><h1>Yêu cầu gia hạn</h1><p>Xem xét đề xuất của độc giả. Hạn trả và số lần gia hạn chỉ được cập nhật bởi backend sau khi duyệt.</p></div>
+      <div><p className={styles.eyebrow}>NGHIỆP VỤ THƯ VIỆN · LƯU THÔNG</p><h1>Yêu cầu gia hạn</h1><p>Xem xét đề xuất của độc giả. Hạn trả và số lần gia hạn chỉ được cập nhật bởi hệ thống sau khi duyệt.</p></div>
       <div className={styles.summaryCard}><span>Đang hiển thị</span><strong>{requests.isPending ? '—' : total}</strong><small>yêu cầu</small></div>
     </header>
 

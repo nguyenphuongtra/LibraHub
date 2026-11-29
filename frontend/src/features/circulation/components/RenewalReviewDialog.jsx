@@ -51,7 +51,7 @@ export default function RenewalReviewDialog({ request, decision, onClose, onSucc
           <textarea id="review-rejection-reason" rows={4} maxLength={500} value={rejectionReason} onChange={(event) => setRejectionReason(event.target.value)} required disabled={review.isPending} placeholder="Nhập lý do để thông báo cho độc giả…" />
           <span>{rejectionReason.length}/500 ký tự</span>
         </label>}
-        {!rejecting && <p className={styles.approvalNote}>Phí trên sẽ được ghi nhận cùng lúc với việc duyệt yêu cầu. Hạn trả mới chỉ được cập nhật bởi backend sau khi yêu cầu được duyệt.</p>}
+        {!rejecting && <p className={styles.approvalNote}>Phí trên sẽ được ghi nhận cùng lúc với việc duyệt yêu cầu. Hạn trả mới chỉ được cập nhật bởi hệ thống sau khi yêu cầu được duyệt.</p>}
         {review.error && <ApiError error={review.error} />}
         <div className={styles.actions}>
           <button type="button" className={styles.cancel} onClick={onClose} disabled={review.isPending}>Hủy</button>

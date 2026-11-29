@@ -61,7 +61,7 @@ export default function StaffCirculationPage() {
       {readyReservations.isPending && <p className={styles.loading} role="status">Đang cập nhật trạng thái hàng đợi…</p>}
       {readyReservations.error && <ApiError error={readyReservations.error} onRetry={() => readyReservations.refetch()} />}
       {!readyReservations.isPending && !readyReservations.error && readyItems.length === 0 && <p className={styles.emptyQueue}>Hệ thống chưa phân bổ bản sao sẵn sàng nhận cho lượt đặt trước tiếp theo.</p>}
-      {!readyReservations.isPending && !readyReservations.error && readyItems.map((reservation) => <article className={styles.readyReservation} key={reservation.id}><div><strong>{reservation.bookTitle || 'Đầu sách'}</strong><span>Bản sao {reservation.copyCode || reservation.bookCopyId}</span></div><span className={styles.readyBadge}>Sẵn sàng nhận</span><small>{reservation.pickupExpiresAt ? `Nhận trước ${new Date(reservation.pickupExpiresAt).toLocaleString('vi-VN')}` : 'Đã phân bổ bởi backend'}</small></article>)}
+      {!readyReservations.isPending && !readyReservations.error && readyItems.map((reservation) => <article className={styles.readyReservation} key={reservation.id}><div><strong>{reservation.bookTitle || 'Đầu sách'}</strong><span>Bản sao {reservation.copyCode || reservation.bookCopyId}</span></div><span className={styles.readyBadge}>Sẵn sàng nhận</span><small>{reservation.pickupExpiresAt ? `Nhận trước ${new Date(reservation.pickupExpiresAt).toLocaleString('vi-VN')}` : 'Đã phân bổ bởi hệ thống'}</small></article>)}
     </section>}
 
     <section className={styles.openPanel} aria-labelledby="open-borrowings-heading">

@@ -367,13 +367,43 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid #e2e9f0;
+  border-radius: 8px;
+  background: #fbfdff;
   color: #46576b;
   font-size: 12px;
   font-weight: 500;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+}
+.authorChoices label:has(input:checked) {
+  border-color: #80b4df;
+  background: #eff7ff;
+  box-shadow: inset 0 0 0 1px #80b4df;
 }
 .authorChoices input {
+  width: 16px;
+  height: 16px;
+  flex: none;
   accent-color: #005bac;
 }
+.coverUpload {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  grid-column: 1/-1;
+  padding: 12px;
+  border: 1px dashed #b9ccdd;
+  border-radius: 9px;
+  background: #f8fbfe;
+}
+.coverUpload label { color: #596b80; font-size: 11px; font-weight: 700; }
+.coverUpload input[type="file"] { width: 100%; color: #53657a; font-size: 12px; }
+.coverPreview { display: flex; align-items: center; gap: 12px; color: #6b7a8e; font-size: 11px; }
+.coverPreview img { width: 54px; height: 72px; border-radius: 5px; object-fit: cover; background: #edf3f8; }
+.coverHint { color: #78879a; font-size: 10px; }
 .formActions {
   display: flex;
   justify-content: flex-end;
@@ -558,6 +588,7 @@
   .fullField {
     grid-column: auto;
   }
+  .coverUpload { grid-column: auto; }
   .authorChoices {
     grid-template-columns: 1fr;
   }
