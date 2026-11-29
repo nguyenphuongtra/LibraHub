@@ -1,0 +1,110 @@
+.lh-footer {
+  padding: 0 32px;
+  color: #dbe7f4;
+  background: linear-gradient(115deg, #102b49, #123c68 65%, #075b91);
+}
+.lh-footer-inner {
+  width: min(100%, 1344px);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 22px 30px;
+  padding: 27px 0 18px;
+}
+.lh-footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.lh-footer-mark {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  place-items: center;
+  border: 1px solid #ffffff30;
+  border-radius: 12px;
+  background: #ffffff12;
+  color: #a9d8ff;
+}
+.lh-footer-mark svg {
+  width: 23px;
+  height: 23px;
+}
+.lh-footer-brand > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.lh-footer-brand strong {
+  color: #fff;
+  font-size: 12px;
+  letter-spacing: 0.09em;
+}
+.lh-footer-brand span {
+  color: #b7cbe0;
+  font-size: 11px;
+}
+.lh-footer-links {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 20px;
+}
+.lh-footer-links a {
+  color: #e0ebf7;
+  font-size: 11px;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+.lh-footer-links a:hover {
+  color: #9bd3ff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lh-footer-bottom {
+  display: flex;
+  grid-column: 1/-1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid #ffffff24;
+  color: #b8c9da;
+  font-size: 10px;
+}
+.lh-footer-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.lh-footer-status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #67d7a4;
+  box-shadow: 0 0 0 3px #67d7a422;
+}
+.lh-footer-backoffice {
+  margin-top: auto;
+}
+@media (max-width: 700px) {
+  .lh-footer {
+    padding: 0 22px;
+  }
+  .lh-footer-inner {
+    grid-template-columns: 1fr;
+    gap: 17px;
+    padding-top: 23px;
+  }
+  .lh-footer-links {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 11px 18px;
+  }
+  .lh-footer-bottom {
+    grid-column: auto;
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
+import Footer from '../components/common/Footer';
 import '../styles/library-shell.css';
 import './admin-layout.css';
 
@@ -27,6 +28,7 @@ export default function BackOfficeLayout({ area }) {
     <div className="admin-workspace">
       <Topbar role={role} title={title} menuOpen={menuOpen} onMenuOpen={() => setMenuOpen(true)} />
       <main className="admin-main" id="main-content"><Outlet /></main>
+      <Footer backOffice />
     </div>
   </div>;
 }

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth';
 import { adminDashboardApi } from '../api/adminDashboardApi';
 import './admin-dashboard.css';
@@ -90,7 +89,7 @@ export default function AdminDashboardPage() {
       <div><div className="admin-dashboard-breadcrumb">QUẢN TRỊ <span>/</span> TỔNG QUAN</div><h1>Dashboard</h1><p>Xin chào, {user?.fullName || 'Quản trị viên'}! Theo dõi hoạt động và hiệu quả vận hành thư viện.</p></div>
       <div className="admin-dashboard-actions"><label htmlFor="admin-dashboard-year">Năm <select id="admin-dashboard-year" value={year} onChange={e => setYear(Number(e.target.value))}>{years.map(value => <option key={value} value={value}>{value}</option>)}</select></label><button type="button" onClick={() => refetch()} disabled={isFetching}>{isFetching ? 'Đang tải…' : '↻ Làm mới'}</button></div>
     </div>
-    {error ? <div className="admin-dashboard-error" role="alert"><strong>Không thể tải dữ liệu Dashboard</strong><p>{error.response?.status === 403 ? 'Tài khoản không có quyền xem thống kê.' : error.response?.status === 401 ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.' : 'Hãy kiểm tra kết nối backend và thử lại.'}</p><button type="button" onClick={() => refetch()}>Thử lại</button></div>
+    {error ? <div className="admin-dashboard-error" role="alert"><strong>Không thể tải dữ liệu Dashboard</strong><p>{error.response?.status === 403 ? 'Tài khoản không có quyền xem thống kê.' : error.response?.status === 401 ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.' : 'Hãy kiểm tra kết nối Hệ tho và thử lại.'}</p><button type="button" onClick={() => refetch()}>Thử lại</button></div>
       : isPending ? <div className="admin-dashboard-loading" role="status">Đang tải dữ liệu tổng quan của thư viện…</div>
         : <DashboardContent data={data} mode={mode} setMode={setMode} />}
     {!isPending && !error && <p className="admin-updated-at">Cập nhật: {new Date(data.generatedAt).toLocaleString('vi-VN')} · Dữ liệu lấy trực tiếp từ máy chủ</p>}

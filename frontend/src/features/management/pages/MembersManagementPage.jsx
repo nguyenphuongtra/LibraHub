@@ -21,7 +21,7 @@ export default function MembersManagementPage() {
   const items = useMemo(() => arr(members.data), [members.data]);
   return <main className={styles.page}>
     <header className={styles.header}><div><span className={styles.eyebrow}>HỒ SƠ ĐỘC GIẢ</span><h1>Bạn đọc</h1><p>Tra cứu hồ sơ thành viên và quản lý hạng thẻ thư viện.</p></div></header>
-    {user?.role === 'Librarian' && <div className={styles.notice}>Danh sách được giới hạn theo vai trò Member trong giao diện. API hiện tại chưa cưỡng chế phạm vi hồ sơ Member ở backend.</div>}
+    {user?.role === 'Librarian' && <div className={styles.notice}>Danh sách được giới hạn theo vai trò Member trong giao diện. API hiện tại chưa cưỡng chế phạm vi hồ sơ Member ở hệ thống.</div>}
     {notice && <div className={styles.notice} role="status">{notice}</div>}{error && <div className={styles.error} role="alert">{error}</div>}
     <section className={styles.filters}><label className={`${styles.field} ${styles.search}`}>Tìm bạn đọc<input type="search" value={term} onChange={(e) => { setTerm(e.target.value); setPage(1); }} placeholder="Họ tên, email hoặc mã thành viên" /></label><span className={styles.badge}>Chỉ hiển thị tài khoản Member</span></section>
     {members.isPending ? <div className={styles.loading}>Đang tải hồ sơ bạn đọc…</div> : members.error ? <div className={styles.error}>Không tải được danh sách bạn đọc. <button className={styles.quietButton} onClick={() => members.refetch()}>Thử lại</button></div> : items.length === 0 ? <EmptyState title="Không tìm thấy bạn đọc" description="Kiểm tra lại tên, email hoặc mã thành viên." /> : <>

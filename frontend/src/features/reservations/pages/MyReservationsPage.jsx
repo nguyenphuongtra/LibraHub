@@ -90,7 +90,7 @@ export default function MyReservationsPage() {
     {cancelTarget && <div className={styles.dialogBackdrop} onMouseDown={(event) => { if (event.target === event.currentTarget && !cancelReservation.isPending) setCancelTarget(null); }}>
       <section className={styles.dialog} role="alertdialog" aria-modal="true" aria-labelledby="cancel-reservation-heading" aria-describedby="cancel-reservation-description">
         <p className={styles.eyebrow}>XÁC NHẬN HỦY</p><h2 id="cancel-reservation-heading">Hủy lượt đặt trước?</h2>
-        <p id="cancel-reservation-description">Bạn sắp hủy “{cancelTarget.bookTitle || 'sách đã đặt'}”. Nếu đang được giữ bản sao, backend sẽ giải phóng bản đó và xử lý hàng đợi tiếp theo.</p>
+        <p id="cancel-reservation-description">Bạn sắp hủy “{cancelTarget.bookTitle || 'sách đã đặt'}”. Nếu đang được giữ bản sao, hệ thống sẽ giải phóng bản đó và xử lý hàng đợi tiếp theo.</p>
         {cancelReservation.error && <ApiError error={cancelReservation.error} />}
         <div className={styles.dialogActions}><button type="button" className={styles.keepButton} disabled={cancelReservation.isPending} onClick={() => setCancelTarget(null)}>Giữ lượt đặt</button><button type="button" className={styles.confirmCancelButton} disabled={cancelReservation.isPending} onClick={confirmCancel}>{cancelReservation.isPending ? 'Đang hủy…' : 'Xác nhận hủy'}</button></div>
       </section>
