@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
+using LibraryManagementSystem_BE.Services.Finance;
 
 namespace LibraryManagementSystem_BE.Controllers;
 
@@ -18,7 +19,8 @@ namespace LibraryManagementSystem_BE.Controllers;
 public class BorrowingsController : ControllerBase
 {
     private readonly IBorrowingService _service;
-    public BorrowingsController(IBorrowingService service) => _service = service;
+    private readonly VnPayService _vnPay;
+    public BorrowingsController(IBorrowingService service, VnPayService vnPay) { _service = service; _vnPay = vnPay; }
 
     [HttpGet]
     public async Task<IActionResult> GetAll(
@@ -52,6 +54,15 @@ public class BorrowingsController : ControllerBase
     [Authorize(Roles = "Admin,Librarian")]
     public async Task<IActionResult> Return(Guid id, Guid bookCopyId, BorrowingReturnDto dto) =>
         Ok(new { data = await _service.ReturnAsync(id, bookCopyId, CurrentUserId(), dto) });
+
+    [HttpPost("{id:guid}/copies/{bookCopyId:guid}/return/vnpay")]
+    [Authorize(Roles = "Admin,Librarian")]
+    public async Task<IActionResult> StartVnPayReturn(Guid id, Guid bookCopyId, BorrowingReturnDto dto)
+    {
+        var (paymentId, amount) = await _service.StartVnPayReturnAsync(id, bookCopyId, CurrentUserId(), dto);
+        var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "127.0.0.1";
+        return Ok(new { paymentId, paymentUrl = _vnPay.CreatePaymentUrl(paymentId, amount, ip) });
+    }
 
     [HttpPost("{id:guid}/return-preview")]
     [Authorize(Roles = "Admin,Librarian")]

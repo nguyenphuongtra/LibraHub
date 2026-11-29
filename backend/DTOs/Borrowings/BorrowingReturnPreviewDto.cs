@@ -26,6 +26,7 @@ public class BorrowingReturnPreviewItemResponse
 {
     public Guid BorrowingDetailId { get; set; }
     public int OverdueDays { get; set; }
+    public bool HasPendingVnPay { get; set; }
     public bool RequiresManualAssessment { get; set; }
     public decimal TotalAmount => Charges.Sum(charge => charge.Amount);
     public List<BorrowingReturnPreviewCharge> Charges { get; set; } = new();

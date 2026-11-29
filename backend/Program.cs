@@ -102,6 +102,15 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<LibraryManagementSystem_BE.Services.Finance.FinanceService>();
+builder.Services.Configure<LibraryManagementSystem_BE.Services.Finance.VnPayOptions>(options =>
+{
+    options.TmnCode = builder.Configuration["VNPAY_TMN_CODE"] ?? "";
+    options.HashSecret = builder.Configuration["VNPAY_HASH_SECRET"] ?? "";
+    options.PaymentUrl = builder.Configuration["VNPAY_PAYMENT_URL"] ?? "";
+    options.ReturnUrl = builder.Configuration["VNPAY_RETURN_URL"] ?? "";
+    options.IpnUrl = builder.Configuration["VNPAY_IPN_URL"] ?? "";
+});
+builder.Services.AddScoped<LibraryManagementSystem_BE.Services.Finance.VnPayService>();
 builder.Services.AddScoped<LibraryManagementSystem_BE.Services.Finance.PolicyService>();
 builder.Services.AddScoped<LibraryManagementSystem_BE.Repositories.AdminDashboard.IAdminDashboardRepository,
     LibraryManagementSystem_BE.Repositories.AdminDashboard.AdminDashboardRepository>();

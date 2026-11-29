@@ -5,6 +5,8 @@ export const finesApi = {
     (await api.get('/api/Fines', { params: { userId, borrowingDetailId, status, page, pageSize }, signal })).data,
   getById: async (id, { signal } = {}) =>
     (await api.get(`/api/Fines/${encodeURIComponent(id)}`, { signal })).data,
+  getMyOverdue: async ({ signal } = {}) =>
+    (await api.get('/api/Fines/my-overdue', { signal })).data,
   create: async (payload) => (await api.post('/api/Fines', payload)).data,
   update: async (id, payload) =>
     (await api.put(`/api/Fines/${encodeURIComponent(id)}`, payload)).data,

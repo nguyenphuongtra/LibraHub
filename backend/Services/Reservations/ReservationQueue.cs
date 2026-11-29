@@ -8,14 +8,15 @@ namespace LibraryManagementSystem_BE.Services;
 // before reading state. A database lock also coordinates separate application instances.
 public sealed class ReservationQueue(ApplicationDbContext context, IConfiguration configuration)
 {
-    public async Task LockAsync()
+    public async Task LockAsync(int timeoutMilliseconds = 10000)
     {
         if (context.Database.CurrentTransaction == null)
             throw new InvalidOperationException("Queue operations require a transaction.");
-        await context.Database.ExecuteSqlRawAsync("""
+        if (timeoutMilliseconds < 0) throw new ArgumentOutOfRangeException(nameof(timeoutMilliseconds));
+        await context.Database.ExecuteSqlInterpolatedAsync($"""
             DECLARE @result int;
             EXEC @result = sys.sp_getapplock @Resource = 'LibraHub.ReservationInventory',
-                @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000;
+                @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = {timeoutMilliseconds};
             IF @result < 0 THROW 51000, 'Inventory is busy. Please retry.', 1;
             """);
     }

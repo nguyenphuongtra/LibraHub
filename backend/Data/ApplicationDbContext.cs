@@ -14,6 +14,7 @@ namespace LibraryManagementSystem_BE.Data
         public DbSet<FineAssessment> FineAssessments => Set<FineAssessment>();
         public DbSet<Fine> Fines => Set<Fine>();
         public DbSet<Payment> Payments => Set<Payment>();
+        public DbSet<VnPayReturnIntent> VnPayReturnIntents => Set<VnPayReturnIntent>();
         public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options, IHttpContextAccessor? httpContextAccessor = null)
@@ -283,6 +284,11 @@ namespace LibraryManagementSystem_BE.Data
             b.Entity<Fine>().HasIndex(x => new { x.BorrowingDetailId, x.FineType }).IsUnique().HasFilter("[DeletedAt] IS NULL");
             b.Entity<Payment>().HasOne(x => x.Fine).WithMany(x => x.Payments).HasForeignKey(x => x.FineId).OnDelete(DeleteBehavior.Restrict);
             b.Entity<Payment>().HasIndex(x => x.TransactionCode).IsUnique();
+            b.Entity<VnPayReturnIntent>().HasIndex(x => x.PaymentId).IsUnique();
+            b.Entity<VnPayReturnIntent>().HasIndex(x => new { x.BorrowingDetailId, x.Status });
+            b.Entity<VnPayReturnIntent>().HasOne<BorrowingDetail>().WithMany().HasForeignKey(x => x.BorrowingDetailId).OnDelete(DeleteBehavior.Restrict);
+            b.Entity<VnPayReturnIntent>().HasOne<Payment>().WithMany().HasForeignKey(x => x.PaymentId).OnDelete(DeleteBehavior.Restrict);
+            b.Entity<VnPayReturnIntent>().HasOne<User>().WithMany().HasForeignKey(x => x.LibrarianId).OnDelete(DeleteBehavior.Restrict);
             b.Entity<AuditLog>().HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
             b.Entity<AuditLog>().HasIndex(x => new { x.EntityName, x.EntityId, x.Timestamp });
             b.Entity<AuditLog>().HasIndex(x => x.Timestamp);
