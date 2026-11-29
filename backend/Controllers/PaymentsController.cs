@@ -10,8 +10,18 @@ using Microsoft.EntityFrameworkCore;
 namespace LibraryManagementSystem_BE.Controllers;
 
 [Route("api/[controller]")]
-public class PaymentsController(ApplicationDbContext db, FinanceService service) : FinanceControllerBase
+public class PaymentsController(ApplicationDbContext db, FinanceService service, VnPayService vnPay) : FinanceControllerBase
 {
+    public record VnPayCreateRequest(Guid FineId, decimal Amount);
+
+    [HttpPost("vnpay"), Authorize(Roles = "Admin,Librarian,Member")]
+    public async Task<IActionResult> CreateVnPay(VnPayCreateRequest request)
+    {
+        var payment = await service.CreatePendingVnPayPayment(request.FineId, request.Amount, ReaderScope());
+        var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "127.0.0.1";
+        return Ok(new { paymentId = payment.Id, paymentUrl = vnPay.CreatePaymentUrl(payment.Id, payment.Amount, ip) });
+    }
+
     [HttpGet]
     public async Task<IActionResult> GetAll([FromQuery] PaginationQuery pagination, Guid? userId = null, Guid? fineId = null)
     {

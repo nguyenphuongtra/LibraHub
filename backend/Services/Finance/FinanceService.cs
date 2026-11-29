@@ -4,10 +4,11 @@ using LibraryManagementSystem_BE.Data;
 using LibraryManagementSystem_BE.DTOs.Finance;
 using LibraryManagementSystem_BE.Models;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
 
 namespace LibraryManagementSystem_BE.Services.Finance;
 
-public class FinanceService(ApplicationDbContext db)
+public class FinanceService(ApplicationDbContext db, LibraryManagementSystem_BE.Services.ReservationQueue queue)
 {
     public IQueryable<Fine> FineQuery(Guid? userId = null)
     {
@@ -29,8 +30,10 @@ public class FinanceService(ApplicationDbContext db)
     public static FineResponse Map(Fine fine)
     {
         var paid = fine.Payments
-            .Where(x => x.Status == "Completed")
+                .Where(x => x.Status == "Completed")
             .Sum(x => x.Amount);
+        var pending = fine.Payments.Where(x => x.Status == "Pending").Sum(x => x.Amount);
+        var endDate = LibraryBusinessDate.Today(fine.BorrowingDetail.ReturnDate ?? DateTime.UtcNow);
 
         return new FineResponse
         {
@@ -41,9 +44,12 @@ public class FinanceService(ApplicationDbContext db)
             BorrowerCode = fine.BorrowingDetail.Borrowing.User?.UserCode,
             BookTitle = fine.BorrowingDetail.BookCopy.Book?.Title ?? "",
             CopyCode = fine.BorrowingDetail.BookCopy.CopyCode,
+            DueDate = fine.BorrowingDetail.DueDate,
+            OverdueDays = fine.FineType == "Overdue" ? Math.Max(0, endDate.DayNumber - fine.BorrowingDetail.DueDate.DayNumber) : 0,
             FineType = fine.FineType,
             Amount = fine.Amount,
             PaidAmount = paid,
+            PendingAmount = pending,
             OutstandingAmount = fine.Status == "Waived" ? 0 : Math.Max(0m, fine.Amount - paid),
             Status = fine.Status,
             Reason = fine.Reason,
@@ -244,7 +250,8 @@ public class FinanceService(ApplicationDbContext db)
             Amount = request.Amount,
             PaymentMethod = request.PaymentMethod,
             TransactionCode = request.TransactionCode,
-            Note = request.Note?.Trim()
+            Note = request.Note?.Trim(),
+            Status = "Completed"
         };
 
         db.Payments.Add(payment);
@@ -260,6 +267,118 @@ public class FinanceService(ApplicationDbContext db)
 
         return payment;
     }
+
+    public async Task<Payment> CreatePendingVnPayPayment(Guid fineId, decimal amount, Guid? userId = null)
+    {
+        PolicyService.Money(amount);
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var fine = await db.Fines.Include(x => x.Payments).SingleOrDefaultAsync(x => x.Id == fineId && x.DeletedAt == null &&
+            (!userId.HasValue || x.BorrowingDetail.Borrowing.UserId == userId))
+            ?? throw new KeyNotFoundException("Fine not found.");
+        if (fine.Status is "Paid" or "Waived") throw new InvalidOperationException("Fine is already paid or waived.");
+        var paid = fine.Payments.Where(x => x.Status == "Completed").Sum(x => x.Amount);
+        var pending = fine.Payments.Where(x => x.Status == "Pending").Sum(x => x.Amount);
+        if (amount > fine.Amount - paid - pending) throw new InvalidOperationException("Payment exceeds the outstanding fine amount.");
+        var payment = new Payment { FineId = fine.Id, Amount = amount, PaymentMethod = "VNPay", TransactionCode = $"VNP-{Guid.NewGuid():N}", Status = "Pending", Note = "VNPay" };
+        db.Payments.Add(payment);
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return payment;
+    }
+
+    public async Task<bool> CompleteVnPayPayment(Guid paymentId, string transactionCode, bool successful)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var payment = await db.Payments.Include(x => x.Fine).ThenInclude(x => x.Payments).SingleOrDefaultAsync(x => x.Id == paymentId)
+            ?? throw new KeyNotFoundException("Payment not found.");
+        if (payment.Status != "Pending") { await tx.CommitAsync(); return payment.Status == "Completed"; }
+        var returnIntent = await db.VnPayReturnIntents.SingleOrDefaultAsync(x => x.PaymentId == paymentId && x.Status == "Pending");
+        if (returnIntent != null)
+        {
+            await queue.LockAsync(60000);
+            if (!successful)
+            {
+                payment.Status = "Voided";
+                payment.Note = "VNPay return payment failed or was cancelled.";
+                returnIntent.Status = "Failed";
+                await db.SaveChangesAsync(); await tx.CommitAsync(); return false;
+            }
+
+            var detail = await db.BorrowingDetails.Include(x => x.BookCopy).Include(x => x.Borrowing).ThenInclude(x => x.Details)
+                .SingleOrDefaultAsync(x => x.Id == returnIntent.BorrowingDetailId)
+                ?? throw new KeyNotFoundException("Return item not found.");
+            if (detail.ReturnDate != null || detail.BookCopy.Status != "Borrowed")
+            {
+                payment.Status = "Voided"; payment.Note = "Return could not be applied because the copy state changed.";
+                returnIntent.Status = "Failed"; await db.SaveChangesAsync(); await tx.CommitAsync(); return false;
+            }
+            var fineIds = JsonSerializer.Deserialize<Guid[]>(returnIntent.FineIdsJson) ?? [];
+            var fines = await db.Fines.Where(x => fineIds.Contains(x.Id) && x.BorrowingDetailId == detail.Id && x.DeletedAt == null)
+                .OrderBy(x => x.Id == payment.FineId ? 0 : 1).ThenBy(x => x.Id).ToListAsync();
+            if (fines.Count != fineIds.Length || fines.Sum(x => x.Amount) != returnIntent.Amount || payment.Amount != returnIntent.Amount)
+            {
+                payment.Status = "Voided"; payment.Note = "Return fine balance changed before VNPay confirmation.";
+                returnIntent.Status = "Failed"; await db.SaveChangesAsync(); await tx.CommitAsync(); return false;
+            }
+            var usedTxn = string.IsNullOrWhiteSpace(transactionCode) ? payment.TransactionCode : transactionCode;
+            var baseTxn = $"{payment.TransactionCode}-{(usedTxn.Length > 45 ? usedTxn[..45] : usedTxn)}";
+            var originalTotal = payment.Amount;
+            payment.Amount = fines[0].Amount;
+            payment.TransactionCode = baseTxn.Length > 100 ? baseTxn[..100] : baseTxn;
+            payment.Status = "Completed"; payment.PaymentDate = DateTime.UtcNow; payment.Note = "VNPay return payment confirmed.";
+            for (var index = 0; index < fines.Count; index++)
+            {
+                var assessedFine = fines[index];
+                assessedFine.Status = "Paid"; assessedFine.UpdatedAt = DateTime.UtcNow;
+                if (index == 0) continue;
+                var suffix = $"-{index + 1}";
+                var txnCode = baseTxn.Length + suffix.Length <= 100 ? baseTxn + suffix : baseTxn[..(100 - suffix.Length)] + suffix;
+                db.Payments.Add(new Payment
+                {
+                    FineId = assessedFine.Id, Amount = assessedFine.Amount, PaymentMethod = "VNPay", TransactionCode = txnCode,
+                    Status = "Completed", PaymentDate = DateTime.UtcNow, Note = "Allocated from VNPay return payment."
+                });
+            }
+            if (originalTotal != fines.Sum(x => x.Amount)) throw new InvalidOperationException("VNPay return amount does not match assessed fines.");
+            detail.ReturnDate = DateTime.UtcNow; detail.ReturnedBy = returnIntent.LibrarianId;
+            detail.ConditionOnReturn = returnIntent.Condition; detail.ReturnNote = returnIntent.Note;
+            detail.BookCopy.Condition = returnIntent.Condition;
+            detail.BookCopy.Status = returnIntent.Condition is "Damaged" or "Lost" ? returnIntent.Condition : "Available";
+            detail.BookCopy.UpdatedAt = DateTime.UtcNow;
+            detail.Borrowing.Status = detail.Borrowing.Details.All(x => x.ReturnDate != null || x.Id == detail.Id) ? "Returned" : "PartiallyReturned";
+            detail.Borrowing.ReturnDate = detail.Borrowing.Status == "Returned" ? DateTime.UtcNow : null;
+            detail.Borrowing.UpdatedAt = DateTime.UtcNow;
+            returnIntent.Status = "Completed";
+            await db.SaveChangesAsync();
+            await queue.ProcessAsync(detail.BookCopy.BookId);
+            await tx.CommitAsync(); return true;
+        }
+        var fine = payment.Fine;
+        if (!successful) { payment.Status = "Voided"; payment.Note = "VNPay payment failed or was cancelled."; await db.SaveChangesAsync(); await tx.CommitAsync(); return false; }
+        if (fine.Status is "Paid" or "Waived")
+        {
+            payment.Status = "Voided"; payment.Note = "Fine was already settled before VNPay confirmation.";
+            await db.SaveChangesAsync(); await tx.CommitAsync(); return false;
+        }
+        if (fine.Status is "Paid" or "Waived" || fine.Payments.Where(x => x.Id != payment.Id && x.Status == "Completed").Sum(x => x.Amount) + payment.Amount > fine.Amount)
+        {
+            payment.Status = "Voided"; payment.Note = "Payment could not be applied because the fine balance changed.";
+            await db.SaveChangesAsync(); await tx.CommitAsync(); return false;
+        }
+        payment.Status = "Completed";
+        payment.TransactionCode = $"{payment.TransactionCode}-{(transactionCode.Length > 60 ? transactionCode[..60] : transactionCode)}";
+        payment.PaymentDate = DateTime.UtcNow;
+        payment.Note = "VNPay transaction confirmed.";
+        var paid = fine.Payments.Where(x => x.Status == "Completed").Sum(x => x.Amount);
+        fine.Status = paid == fine.Amount ? "Paid" : "PartiallyPaid";
+        fine.UpdatedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync(); await tx.CommitAsync(); return true;
+    }
+
+    public Task<Payment?> FindPayment(Guid id) => db.Payments.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id);
+    public async Task<decimal?> FindVnPayOrderAmount(Guid id) =>
+        await db.VnPayReturnIntents.AsNoTracking().Where(x => x.PaymentId == id).Select(x => (decimal?)x.Amount).SingleOrDefaultAsync()
+        ?? await db.Payments.AsNoTracking().Where(x => x.Id == id).Select(x => (decimal?)x.Amount).SingleOrDefaultAsync();
 
     public async Task VoidPayment(Guid id, string reason)
     {

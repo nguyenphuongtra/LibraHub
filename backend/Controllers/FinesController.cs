@@ -10,8 +10,45 @@ using Microsoft.EntityFrameworkCore;
 namespace LibraryManagementSystem_BE.Controllers;
 
 [Route("api/[controller]")]
-public class FinesController(FinanceService service) : FinanceControllerBase
+public class FinesController(FinanceService service, ApplicationDbContext db) : FinanceControllerBase
 {
+    [HttpGet("my-overdue"), Authorize(Roles = "Member")]
+    public async Task<IActionResult> GetMyOverdue()
+    {
+        var userId = ReaderScope()!.Value;
+        var today = LibraryBusinessDate.Today();
+        var rows = await db.BorrowingDetails.AsNoTracking()
+            .Where(detail => detail.Borrowing.UserId == userId && detail.ReturnDate == null && detail.DueDate < today)
+            .Select(detail => new
+            {
+                detail.BorrowingId,
+                BorrowingDetailId = detail.Id,
+                BookTitle = detail.BookCopy.Book!.Title,
+                detail.BookCopy.CopyCode,
+                detail.DueDate,
+                MembershipId = detail.Borrowing.MembershipId ?? detail.Borrowing.User!.MembershipId
+            }).ToListAsync();
+        var membershipIds = rows.Where(row => row.MembershipId.HasValue).Select(row => row.MembershipId!.Value).Distinct().ToList();
+        var policies = await db.FinePolicies.AsNoTracking().Where(policy => membershipIds.Contains(policy.MembershipId) && policy.FineType == "Overdue" &&
+            policy.Status && policy.DeletedAt == null && policy.EffectiveFrom <= today && (policy.EffectiveTo == null || policy.EffectiveTo >= today)).ToListAsync();
+        var items = rows.Select(row =>
+        {
+            var days = Math.Max(0, today.DayNumber - row.DueDate.DayNumber);
+            var policy = row.MembershipId.HasValue ? policies.SingleOrDefault(x => x.MembershipId == row.MembershipId.Value) : null;
+            return new MyOverdueCopyResponse
+            {
+                BorrowingId = row.BorrowingId,
+                BorrowingDetailId = row.BorrowingDetailId,
+                BookTitle = row.BookTitle,
+                CopyCode = row.CopyCode,
+                DueDate = row.DueDate,
+                OverdueDays = days,
+                EstimatedAmount = policy == null ? null : policy.FixedAmount + policy.AmountPerDay * days
+            };
+        }).OrderByDescending(item => item.OverdueDays).ToList();
+        return Ok(items);
+    }
+
     [HttpGet]
     public async Task<IActionResult> GetAll([FromQuery] PaginationQuery pagination, Guid? userId = null,
         Guid? borrowingDetailId = null, string? status = null)

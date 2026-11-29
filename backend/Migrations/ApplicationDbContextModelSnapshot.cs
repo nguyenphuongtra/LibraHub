@@ -899,6 +899,25 @@ namespace LibraryManagementSystem_BE.Migrations
                         });
                 });
 
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.VnPayReturnIntent", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<decimal>("Amount").HasColumnType("decimal(10,2)");
+                    b.Property<Guid>("BorrowingDetailId").HasColumnType("uniqueidentifier");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
+                    b.Property<string>("Condition").IsRequired().HasColumnType("varchar(20)");
+                    b.Property<string>("FineIdsJson").IsRequired().HasMaxLength(2000).HasColumnType("nvarchar(2000)");
+                    b.Property<Guid>("LibrarianId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("Note").HasMaxLength(500).HasColumnType("nvarchar(500)");
+                    b.Property<Guid>("PaymentId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("Status").IsRequired().HasColumnType("varchar(20)");
+                    b.HasKey("Id");
+                    b.HasIndex("BorrowingDetailId", "Status");
+                    b.HasIndex("LibrarianId");
+                    b.HasIndex("PaymentId").IsUnique();
+                    b.ToTable("VnPayReturnIntents");
+                });
+
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.Publisher", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1568,6 +1587,13 @@ namespace LibraryManagementSystem_BE.Migrations
                         .IsRequired();
 
                     b.Navigation("Fine");
+                });
+
+            modelBuilder.Entity("LibraryManagementSystem_BE.Models.VnPayReturnIntent", b =>
+                {
+                    b.HasOne("LibraryManagementSystem_BE.Models.BorrowingDetail", null).WithMany().HasForeignKey("BorrowingDetailId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+                    b.HasOne("LibraryManagementSystem_BE.Models.Payment", null).WithMany().HasForeignKey("PaymentId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+                    b.HasOne("LibraryManagementSystem_BE.Models.User", null).WithMany().HasForeignKey("LibrarianId").OnDelete(DeleteBehavior.Restrict).IsRequired();
                 });
 
             modelBuilder.Entity("LibraryManagementSystem_BE.Models.RefreshToken", b =>

@@ -39,7 +39,7 @@ public class PaymentRequest
 {
     public Guid FineId { get; set; }
     [Range(typeof(decimal), "0.01", "99999999.99", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)] public decimal Amount { get; set; }
-    [Required, RegularExpression("^(Cash|BankTransfer|Card)$")] public string PaymentMethod { get; set; } = "Cash";
+    [Required, RegularExpression("^(Cash|BankTransfer|Card|VNPay)$")] public string PaymentMethod { get; set; } = "Cash";
     [Required, MaxLength(100), RegularExpression("^[A-Za-z0-9_-]+$")] public string TransactionCode { get; set; } = "";
     [MaxLength(255)] public string? Note { get; set; }
 }
@@ -52,14 +52,27 @@ public class FineResponse
     public string? BorrowerCode { get; set; }
     public string BookTitle { get; set; } = "";
     public string? CopyCode { get; set; }
+    public DateOnly DueDate { get; set; }
+    public int OverdueDays { get; set; }
     public string FineType { get; set; } = "";
     public decimal Amount { get; set; }
     public decimal PaidAmount { get; set; }
+    public decimal PendingAmount { get; set; }
     public decimal OutstandingAmount { get; set; }
     public string Status { get; set; } = "";
     public string? Reason { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
+}
+public class MyOverdueCopyResponse
+{
+    public Guid BorrowingId { get; set; }
+    public Guid BorrowingDetailId { get; set; }
+    public string BookTitle { get; set; } = "";
+    public string? CopyCode { get; set; }
+    public DateOnly DueDate { get; set; }
+    public int OverdueDays { get; set; }
+    public decimal? EstimatedAmount { get; set; }
 }
 public class PaymentResponse
 {

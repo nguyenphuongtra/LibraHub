@@ -1,0 +1,242 @@
+.page {
+  position: relative;
+  display: grid;
+  min-height: min(700px, calc(100vh - 160px));
+  place-items: center;
+  overflow: hidden;
+  padding: 46px 18px;
+  background: radial-gradient(
+    ellipse at 50% 0%,
+    #edf5ff 0,
+    #f8faff 48%,
+    #f5f8fc 100%
+  );
+}
+.glowOne,
+.glowTwo {
+  position: absolute;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  filter: blur(2px);
+  pointer-events: none;
+}
+.glowOne {
+  top: 7%;
+  left: 8%;
+  background: radial-gradient(circle, #dbeaffaa 0, #dbeaff00 70%);
+}
+.glowTwo {
+  right: 6%;
+  bottom: 5%;
+  background: radial-gradient(circle, #d8f4e6aa 0, #d8f4e600 70%);
+}
+.card {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 560px);
+  padding: 42px 46px 30px;
+  border: 1px solid #e8edf5;
+  border-radius: 25px;
+  background: #fff;
+  box-shadow:
+    0 25px 80px #243f6617,
+    0 4px 12px #243f6608;
+  text-align: center;
+  animation: rise 0.42s ease-out both;
+}
+.iconWrap {
+  display: grid;
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 23px;
+  place-items: center;
+  border-radius: 24px;
+}
+.iconSuccess {
+  background: #e8f7ef;
+  color: #238653;
+}
+.iconPending {
+  background: #fff5df;
+  color: #b57918;
+}
+.iconFailure {
+  background: #fff0ee;
+  color: #bb4b43;
+}
+.iconWrap svg {
+  width: 42px;
+  height: 42px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.spinner {
+  width: 30px;
+  height: 30px;
+  border: 3px solid #e9d8b3;
+  border-top-color: #bd821c;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+.eyebrow {
+  margin: 0 0 9px;
+  color: #6580a4;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 0.15em;
+}
+.card h1 {
+  margin: 0;
+  color: #1b3151;
+  font-size: clamp(25px, 5vw, 32px);
+  letter-spacing: -0.04em;
+}
+.description {
+  max-width: 420px;
+  margin: 12px auto 24px;
+  color: #687991;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 14px;
+  border-radius: 12px;
+  text-align: left;
+}
+.notice > span {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  place-items: center;
+  border-radius: 50%;
+  background: #ffffffa8;
+  font-size: 12px;
+  font-weight: 800;
+}
+.notice p {
+  margin: 1px 0 0;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.noticeSuccess {
+  background: #eff9f3;
+  color: #347b57;
+}
+.noticePending {
+  background: #fff8e9;
+  color: #886522;
+}
+.noticeFailure {
+  background: #fff3f1;
+  color: #94504a;
+}
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 24px;
+}
+.primaryButton,
+.secondaryButton {
+  display: flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  border-radius: 11px;
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+  transition:
+    transform 0.16s,
+    background 0.16s,
+    box-shadow 0.16s;
+}
+.primaryButton {
+  background: #1e63ab;
+  color: #fff;
+  box-shadow: 0 5px 12px #1e63ab2b;
+}
+.primaryButton:hover {
+  transform: translateY(-1px);
+  background: #174f8a;
+  box-shadow: 0 8px 17px #1e63ab38;
+}
+.secondaryButton {
+  border: 1px solid #dfe7f1;
+  background: #fff;
+  color: #3d5677;
+}
+.secondaryButton:hover {
+  transform: translateY(-1px);
+  background: #f7f9fc;
+}
+.security {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 25px;
+  color: #97a2b1;
+  font-size: 10px;
+}
+.security span:first-child {
+  color: #52916e;
+}
+.backHome {
+  position: absolute;
+  z-index: 1;
+  bottom: 16px;
+  color: #73839a;
+  font-size: 11px;
+  text-decoration: none;
+}
+.backHome:hover {
+  color: #315f98;
+  text-decoration: underline;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (max-width: 520px) {
+  .card {
+    padding: 32px 22px 24px;
+    border-radius: 20px;
+  }
+  .iconWrap {
+    width: 64px;
+    height: 64px;
+    border-radius: 20px;
+  }
+  .actions {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
+  .spinner {
+    animation-duration: 2s;
+  }
+}

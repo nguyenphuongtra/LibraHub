@@ -24,6 +24,8 @@ export const borrowingsApi = {
         payload,
       )
     ).data.data,
+  startVnPayReturn: async (id, bookCopyId, payload) =>
+    (await api.post(`/api/Borrowings/${encodeURIComponent(id)}/copies/${encodeURIComponent(bookCopyId)}/return/vnpay`, payload)).data,
   previewReturn: async (id, items, { signal } = {}) =>
     (await api.post(`/api/Borrowings/${encodeURIComponent(id)}/return-preview`, { items }, { signal })).data,
 };

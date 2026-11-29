@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import ApiError from '../../../components/feedback/ApiError';
 import { useReturnBorrowingCopy, useReturnPreview, useStaffBorrowings } from '../hooks/useStaffCirculation';
 import styles from './ReturnsReceptionPage.module.css';
+import { borrowingsApi } from '../api/borrowingsApi';
 
 const CONDITIONS = [['New', 'Mới'], ['Good', 'Tốt'], ['Worn', 'Cũ / hao mòn'], ['Damaged', 'Hư hỏng'], ['Lost', 'Mất']];
 const todayLocal = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -17,6 +18,8 @@ function ReturnDialog({ target, onClose, onSuccess }) {
   const [note, setNote] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('Cash');
   const [paymentReceived, setPaymentReceived] = useState(false);
+  const [vnPayPending, setVnPayPending] = useState(false);
+  const [vnPayError, setVnPayError] = useState(null);
   const [transactionCode] = useState(() => `RET-${globalThis.crypto?.randomUUID?.().replaceAll('-', '').slice(0, 24).toUpperCase() || `${Date.now()}`}`);
   const preview = useReturnPreview(target.borrowing.id, [{ borrowingDetailId: target.detail.id, condition }]);
   const returnCopy = useReturnBorrowingCopy();
@@ -24,7 +27,15 @@ function ReturnDialog({ target, onClose, onSuccess }) {
 
   async function submit(event) {
     event.preventDefault();
-    if (!itemPreview || preview.isFetching || preview.error || itemPreview.requiresManualAssessment || returnCopy.isPending || (itemPreview.totalAmount > 0 && !paymentReceived)) return;
+    if (!itemPreview || preview.isFetching || preview.error || itemPreview.requiresManualAssessment || itemPreview.hasPendingVnPay || returnCopy.isPending || (itemPreview.totalAmount > 0 && paymentMethod !== 'VNPay' && !paymentReceived)) return;
+    if (itemPreview.totalAmount > 0 && paymentMethod === 'VNPay') {
+      setVnPayPending(true); setVnPayError(null);
+      try {
+        const result = await borrowingsApi.startVnPayReturn(target.borrowing.id, target.detail.bookCopyId, { condition, note: note.trim() || null });
+        window.location.assign(result.paymentUrl);
+      } catch (error) { setVnPayError(error); setVnPayPending(false); }
+      return;
+    }
     try {
       const charge = Number(itemPreview.totalAmount || 0);
       await returnCopy.mutateAsync({ borrowingId: target.borrowing.id, bookCopyId: target.detail.bookCopyId, payload: {
@@ -49,9 +60,11 @@ function ReturnDialog({ target, onClose, onSuccess }) {
         <section className={styles.preview} aria-live="polite"><p className={styles.eyebrow}>TIỀN PHẠT DỰ KIẾN</p>
           {preview.isPending || preview.isFetching ? <strong>Đang tính theo chính sách…</strong> : preview.error ? <><strong>Không tải được xem trước</strong><ApiError error={preview.error} onRetry={() => preview.refetch()} /></> : itemPreview ? <><strong>{itemPreview.totalAmount > 0 ? money(itemPreview.totalAmount) : itemPreview.requiresManualAssessment ? 'Cần đánh giá thủ công' : money(0)}</strong>{itemPreview.overdueDays > 0 && <span>Quá hạn {itemPreview.overdueDays} ngày</span>}{itemPreview.charges?.length ? itemPreview.charges.map((charge) => <span key={charge.fineType}>{chargeLabel(charge.fineType)} · {money(charge.amount)}</span>) : !itemPreview.requiresManualAssessment && <span>Không phát sinh khoản phạt theo policy hiện hành.</span>}{itemPreview.requiresManualAssessment && <span>Thiếu policy cho một khoản; các khoản cần đánh giá sẽ được backend ghi nhận.</span>}</> : <strong>Đang cập nhật…</strong>}
         </section>
-        {itemPreview?.totalAmount > 0 && !itemPreview.requiresManualAssessment && <section className={styles.paymentPanel} aria-label="Thu tiền phạt trước khi hoàn tất nhận trả"><strong>Thu đủ tiền phạt trước khi xác nhận trả</strong><span>Ghi nhận thanh toán toàn bộ khoản phát sinh: {money(itemPreview.totalAmount)}.</span><label className={styles.field}>Phương thức thanh toán<select value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)} disabled={returnCopy.isPending}><option value="Cash">Tiền mặt</option><option value="BankTransfer">Chuyển khoản</option><option value="Card">Thẻ</option></select></label><label className={styles.field}>Mã giao dịch / biên nhận<input value={transactionCode} readOnly aria-readonly="true" /></label><label className={styles.paymentConfirmation}><input type="checkbox" checked={paymentReceived} onChange={(event) => setPaymentReceived(event.target.checked)} disabled={returnCopy.isPending} /><span>Tôi xác nhận đã nhận đủ {money(itemPreview.totalAmount)} từ bạn đọc.</span></label><small>Mã được tạo cho biên nhận tại quầy. Backend chỉ hoàn tất nhận trả khi ghi nhận đủ số tiền này.</small></section>}
+        {itemPreview?.hasPendingVnPay && <p role="status">Giao dịch VNPay đang chờ xác nhận. Chưa thể thu tiền bằng phương thức khác cho bản sao này.</p>}
+        {itemPreview?.totalAmount > 0 && !itemPreview.requiresManualAssessment && <section className={styles.paymentPanel} aria-label="Thu tiền phạt trước khi hoàn tất nhận trả"><strong>Thu đủ tiền phạt trước khi xác nhận trả</strong><span>Ghi nhận thanh toán toàn bộ khoản phát sinh: {money(itemPreview.totalAmount)}.</span><label className={styles.field}>Phương thức thanh toán<select value={paymentMethod} onChange={(event) => { setPaymentMethod(event.target.value); setPaymentReceived(false); }} disabled={returnCopy.isPending || vnPayPending || itemPreview.hasPendingVnPay}><option value="Cash">Tiền mặt</option><option value="VNPay">VNPay</option></select></label>{paymentMethod === 'VNPay' ? <small>Sau khi VNPay xác nhận thanh toán, hệ thống sẽ tự động hoàn tất nhận trả.</small> : <><label className={styles.field}>Mã giao dịch / biên nhận<input value={transactionCode} readOnly aria-readonly="true" /></label><label className={styles.paymentConfirmation}><input type="checkbox" checked={paymentReceived} onChange={(event) => setPaymentReceived(event.target.checked)} disabled={returnCopy.isPending || itemPreview.hasPendingVnPay} /><span>Tôi xác nhận đã nhận đủ {money(itemPreview.totalAmount)} từ bạn đọc.</span></label><small>Mã được tạo cho biên nhận tại quầy. Backend chỉ hoàn tất nhận trả khi ghi nhận đủ số tiền này.</small></>}</section>}
+        {vnPayError && <ApiError error={vnPayError} />}
         {returnCopy.error && <ApiError error={returnCopy.error} />}
-        <div className={styles.dialogActions}><button type="button" className={styles.cancel} onClick={onClose} disabled={returnCopy.isPending}>Hủy</button><button type="submit" className={styles.confirm} disabled={!itemPreview || preview.isFetching || preview.isPending || preview.error || itemPreview?.requiresManualAssessment || (itemPreview?.totalAmount > 0 && !paymentReceived) || returnCopy.isPending}>{returnCopy.isPending ? 'Đang thu tiền và ghi nhận…' : itemPreview?.totalAmount > 0 ? 'Thu tiền & xác nhận trả' : 'Xác nhận nhận trả'}</button></div>
+        <div className={styles.dialogActions}><button type="button" className={styles.cancel} onClick={onClose} disabled={returnCopy.isPending || vnPayPending}>Hủy</button><button type="submit" className={styles.confirm} disabled={!itemPreview || preview.isFetching || preview.isPending || preview.error || itemPreview?.requiresManualAssessment || itemPreview?.hasPendingVnPay || (itemPreview?.totalAmount > 0 && paymentMethod !== 'VNPay' && !paymentReceived) || returnCopy.isPending || vnPayPending}>{vnPayPending ? 'Đang chuyển đến VNPay…' : returnCopy.isPending ? 'Đang thu tiền và ghi nhận…' : itemPreview?.totalAmount > 0 && paymentMethod === 'VNPay' ? 'Thanh toán VNPay' : itemPreview?.totalAmount > 0 ? 'Thu tiền & xác nhận trả' : 'Xác nhận nhận trả'}</button></div>
       </form>
     </section>
   </div>;
