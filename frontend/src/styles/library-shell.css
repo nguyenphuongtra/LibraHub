@@ -323,3 +323,24 @@
 /* Ảnh / chữ cái trong nút avatar ở Header */
 .lh-avatar { overflow: hidden; }
 .lh-avatar-img { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; font-size: 14px; font-weight: 700; color: var(--lh-blue); }
+
+/* Badge số thông báo chưa đọc trên thanh điều hướng */
+.lh-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.lh-nav-badge {
+  display: inline-flex;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #d93829;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
