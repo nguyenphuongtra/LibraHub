@@ -14,7 +14,6 @@ import RegisterPage from '../features/auth/pages/RegisterPage';
 import RegisterSuccessPage from '../features/auth/pages/RegisterSuccessPage';
 import ForgotPasswordPage from '../features/auth/pages/ForgotPasswordPage';
 import ResetPasswordPage from '../features/auth/pages/ResetPasswordPage';
-import FeaturePlaceholder from '../components/common/FeaturePlaceholder';
 import HomePage from '../features/home/pages/HomePage';
 import MyBorrowingsPage from '../features/circulation/pages/MyBorrowingsPage';
 import MyReservationsPage from '../features/reservations/pages/MyReservationsPage';
@@ -36,6 +35,7 @@ import AccountsManagementPage from '../features/users/pages/AccountsManagementPa
 import ProfilePage from '../features/profile/pages/ProfilePage';
 import PaymentResultPage from '../features/finance/pages/PaymentResultPage';
 import FinesPage from '../features/finance/pages/FinesPage';
+import NotificationsPage from '../features/notifications/pages/NotificationsPage';
 export const router = createBrowserRouter([
   {path:'/login',element:<LoginPage/>},
   {path:'/register',element:<RegisterPage/>},
@@ -88,7 +88,7 @@ export const router = createBrowserRouter([
     {path:'/borrowings',element:<MyBorrowingsPage/>},
     {path:'/reservations',element:<MyReservationsPage/>},
     {path:'/fines',element:<FinesPage/>},
-    {path:'/notifications',element:<FeaturePlaceholder title="Thông báo"/>},
+    {path:'/notifications',element:<NotificationsPage/>},
     {path:'/profile',element:<ProfilePage/>},
     {path:'/payments/result',element:<PaymentResultPage/>},
     {path:'*',element:<p>Không tìm thấy trang.</p>},

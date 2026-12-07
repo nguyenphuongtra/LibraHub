@@ -1,10 +1,15 @@
 import { api } from "../../../lib/axios";
 
 export const notificationsApi = {
-  getAll: async ({ userId, isRead } = {}, { signal } = {}) =>
+  getAll: async ({ userId, isRead, pageNumber = 1, pageSize = 10 } = {}, { signal } = {}) =>
     (
       await api.get("/api/Notifications", {
-        params: { userId, isRead },
+        params: {
+          ...(userId ? { userId } : {}),
+          ...(typeof isRead === "boolean" ? { isRead } : {}),
+          pageNumber,
+          pageSize,
+        },
         signal,
       })
     ).data,
