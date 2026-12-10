@@ -1,0 +1,10 @@
+# Production override: pulls pre-built images from GHCR/Registry instead of building on the server
+# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+services:
+  backend:
+    image: ${IMAGE_REGISTRY:-ghcr.io/nguyenphuongtra}/librahub-backend:${IMAGE_TAG:-latest}
+    build: !reset null
+
+  frontend:
+    image: ${IMAGE_REGISTRY:-ghcr.io/nguyenphuongtra}/librahub-frontend:${IMAGE_TAG:-latest}
+    build: !reset null
